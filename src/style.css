@@ -48,7 +48,7 @@ html, body {
 .hidden { display: none !important; }
 
 #btnModes { color: var(--acc); margin-left: auto; white-space: nowrap; }
-#modePanel {
+#modePanel, #worldModal {
   position: fixed;
   inset: 0;
   width: min(530px, calc(100% - 30px));
@@ -58,7 +58,7 @@ html, body {
   margin: auto;
   overflow: auto;
 }
-#modePanel::backdrop { background: #111d17bb; }
+#modePanel::backdrop, #worldModal::backdrop { background: #111d17bb; }
 .mode-head, .mode-entry, .mode-goals li { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .mode-head h2, .mode-entry h3 { margin: 0; }
 .mode-entry { padding: 13px 0; border-bottom: 1px solid var(--bg3); }
@@ -82,8 +82,18 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
 .wi-row button {
   background: var(--bg2); border: 1px solid var(--edge); color: var(--dim); cursor: pointer;
   font-size: 12px; padding: 1px 6px; align-self: center; font-family: inherit;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 22px;
 }
 .wi-row button:hover { color: var(--ink); background: var(--bg3); }
+.wi-icon-btn { padding: 2px 5px !important; }
+.wi-campaign {
+  display: block; width: 100%; margin-top: 8px; padding: 5px 8px;
+  background: var(--bg0); border: 1px solid var(--bg3); color: var(--dim);
+  font-size: 11.5px; font-family: inherit; text-align: left; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.wi-campaign:hover { background: var(--bg2); color: var(--ink); border-color: var(--acc); }
+.wi-campaign.ready { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); font-weight: 700; }
 .wi-sub { color: var(--dim); font-size: 11px; margin: 3px 0 8px; }
 .wi-grid {
   display: grid; grid-template-columns: auto 1fr; gap: 2px 12px;
@@ -161,6 +171,9 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
   font-family: inherit;
 }
 .tp-sub button:hover { color: var(--ink); background: var(--bg2); }
+.tp-sub button.casting {
+  background: var(--acc); color: var(--acc-ink); border-color: var(--acc); font-weight: 700;
+}
 .tp-settles { display: flex; flex-direction: column; gap: 3px; max-height: 208px; overflow-y: auto; }
 .srow {
   display: flex; justify-content: space-between; align-items: center; gap: 6px;
@@ -360,6 +373,106 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
 #btnMapMode:hover { color: var(--ink); background: var(--bg2); }
 #btnMapMode.active { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); font-weight: 700; }
 
+/* ---------- 世界与种子弹窗 ---------- */
+.wm-current {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; margin: 12px 0; background: var(--bg0); border: 1px solid var(--edge);
+}
+.wm-current b { display: block; font-size: 14px; color: var(--ink); }
+.wm-current span { font-size: 11.5px; color: var(--dim); }
+.wm-section { font-size: 12px; font-weight: 700; color: var(--acc); margin: 12px 0 6px; }
+.wm-presets { display: flex; flex-direction: column; gap: 5px; }
+.wm-preset {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 8px 10px; background: var(--bg0); border: 1px solid var(--edge);
+  color: var(--ink); font-family: inherit; text-align: left; cursor: pointer;
+}
+.wm-preset:hover { background: var(--bg2); border-color: var(--acc); }
+.wm-preset.active { border-color: var(--acc); background: var(--bg2); }
+.wm-preset b { display: block; font-size: 13px; }
+.wm-preset small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+.wm-preset .wm-seed {
+  flex: none; font-size: 11px; color: var(--acc); background: var(--bg1);
+  border: 1px solid var(--edge); padding: 2px 6px; font-family: ui-monospace, Consolas, monospace;
+}
+.wm-form { display: flex; gap: 6px; margin-top: 4px; }
+.wm-form input {
+  flex: 1; min-width: 0; padding: 6px 10px; background: var(--bg0);
+  border: 1px solid var(--edge); color: var(--ink); font-family: inherit; font-size: 13px;
+}
+.wm-form input:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
+.wm-note { font-size: 11.5px; color: var(--dim); margin-top: 12px; line-height: 1.5; }
+
+/* ---------- 施法模式 ---------- */
+body.cast-mode #scene { cursor: crosshair; }
+#castBanner {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 35; display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-color: var(--acc); font-size: 12.5px;
+  max-width: calc(100vw - 24px);
+}
+#castBanner .ic { color: var(--acc); }
+#castBanner .tbtn { padding: 3px 9px; font-size: 11.5px; }
+
+/* ---------- 拍照模式（隐藏 HUD） ---------- */
+body.hud-hidden #worldInfo,
+body.hud-hidden #toolPanel,
+body.hud-hidden #timeBar,
+body.hud-hidden #mapWrap,
+body.hud-hidden #infoPanel,
+body.hud-hidden #perfPanel,
+body.hud-hidden #ticker,
+body.hud-hidden #selRing,
+body.hud-hidden #castBanner {
+  display: none !important;
+}
+#hudRestore {
+  position: fixed; right: 14px; bottom: 14px; z-index: 55;
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px;
+}
+#shutterFlash {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  background: rgba(255, 250, 236, 0.55);
+  animation: tc-shutter 260ms ease-out forwards;
+}
+@keyframes tc-shutter {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ---------- 跟随视角按钮 ---------- */
+.agent-actions { margin-top: 10px; display: flex; gap: 6px; }
+.agent-follow { width: 100%; font-weight: 600; }
+
+/* ---------- 编年史 / 诸国总览标签页 ---------- */
+.hp-title { align-items: center; gap: 8px; }
+.hp-tabs { display: flex; gap: 4px; }
+.hp-tab {
+  background: var(--bg0); border: 1px solid var(--edge); color: var(--dim);
+  padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.hp-tab:hover { color: var(--ink); background: var(--bg2); }
+.hp-tab.active { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
+.hp-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#nationsBody { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.nation-row {
+  display: flex; flex-direction: column; gap: 4px; width: 100%;
+  padding: 9px 11px; background: var(--bg0); border: 1px solid var(--edge);
+  color: var(--ink); font-family: inherit; text-align: left; cursor: pointer;
+}
+.nation-row:hover { background: var(--bg2); border-color: var(--acc); }
+.nation-top { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.nation-rank { color: var(--dim); font-size: 11.5px; min-width: 18px; font-variant-numeric: tabular-nums; }
+.nation-swatch { width: 10px; height: 10px; flex: none; border: 1px solid rgba(255, 255, 255, 0.25); }
+.nation-name { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nation-era { font-size: 11.5px; color: var(--acc); font-weight: 600; white-space: nowrap; }
+.nation-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--dim);
+  padding-left: 26px; font-variant-numeric: tabular-nums;
+}
+.nation-war { color: var(--bad); font-weight: 600; }
+.nation-peace { color: var(--good); }
+
 @media (max-width: 900px) {
   #mapWrap { bottom: 120px; width: 142px; }
   #ticker { top: 130px; max-width: calc(100vw - 32px); }
@@ -368,7 +481,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
   #worldInfo { top: 10px; left: 10px; min-width: 0; width: calc(100vw - 20px); padding: 10px 12px; }
   .wi-row { font-size: 15px; }
   #worldName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wi-row button { min-width: 36px; min-height: 32px; margin-left: auto; }
+  .wi-row button { min-width: 32px; min-height: 32px; }
+  #btnModes { margin-left: auto; }
   .wi-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #toolPanel { left: 10px; width: 192px; max-width: calc(100vw - 20px); padding: 10px 12px; }
   #toolPanel summary { min-height: 28px; display: list-item; align-content: center; }

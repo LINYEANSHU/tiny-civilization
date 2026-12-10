@@ -260,8 +260,11 @@ export class Scene3D {
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointerup', (e) => {
-      if (dragBtn === 0 && Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) < 5 && this.onClick) {
-        this.onClick(e.clientX, e.clientY);
+      const moved = Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY);
+      if (dragBtn === 0 && moved < 5 && this.onClick) {
+        this.onClick(e.clientX, e.clientY, e);
+      } else if (dragBtn === 2 && moved < 5 && this.onRightClick) {
+        this.onRightClick(e.clientX, e.clientY);
       }
       dragBtn = -1;
     });
@@ -276,6 +279,9 @@ export class Scene3D {
         this.cam.pitch = clamp(this.cam.pitch + dy * 0.0042, 0.12, 1.45);
       } else {
         // 左键 / 右键：抓取式平移（地面跟随鼠标：上拖拉近、下拖拉远）
+        if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 3 && this.onUserPan) {
+          this.onUserPan();
+        }
         const k = this.cam.dist * 0.0016;
         const sinY = Math.sin(this.cam.yaw), cosY = Math.cos(this.cam.yaw);
         this.camGoal.target.x -= (cosY * dx + sinY * dy) * k;
@@ -315,12 +321,18 @@ export class Scene3D {
 
   setGroundHint(fn) { this._groundHint = fn; }
 
+  capturePNG() {
+    this.renderer.render(this.scene, this.camera);
+    return this.canvas.toDataURL('image/png');
+  }
+
   _updateCamera(dt) {
     // 键盘平移
     const k = this._keys;
     const pan = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
     const strafe = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
     if (pan || strafe) {
+      if (this.onUserPan) this.onUserPan();
       const spd = this.cam.dist * 0.9 * dt;
       const sinY = Math.sin(this.cam.yaw), cosY = Math.cos(this.cam.yaw);
       this.camGoal.target.x += (-sinY * -pan + cosY * strafe) * spd;

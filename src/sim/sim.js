@@ -15,6 +15,7 @@ import { Settlement } from './settlement.js';
 import { SEA, SETTLE_NEAR, SETTLE_COUNT, SETTLE_REGION } from '../core/config.js';
 import { t } from '../i18n.js';
 import { BIOME } from '../world/terrain.js';
+import { B } from '../world/blocks.js';
 import { EditWriter, stampTree } from '../world/buildings.js';
 import { hash2 } from '../core/rng.js';
 
@@ -402,6 +403,90 @@ export class Sim {
     }
     this.history.add('good', 'ev.fertile', {}, this.clock.day, this.clock.year);
     return { ok: true, msg: t('god.fertile') };
+  }
+
+  godMeteorStrike(x, z) {
+    const ix = Math.round(x), iz = Math.round(z);
+    const sampleH = (px, pz) => (typeof this.cm.groundAt === 'function'
+      ? this.cm.groundAt(px, pz)
+      : (this.cm.terrain?.sample?.(px, pz)?.h ?? SEA + 4));
+    const g = sampleH(ix, iz);
+    const w = new EditWriter();
+    const R = 5;
+    for (let dx = -R; dx <= R; dx++) {
+      for (let dz = -R; dz <= R; dz++) {
+        const dist = Math.hypot(dx, dz);
+        if (dist > R + 0.35) continue;
+        const px = ix + dx, pz = iz + dz;
+        const colG = sampleH(px, pz);
+        if (colG < SEA - 1) continue;
+        const depth = Math.max(1, Math.round((1 - (dist / (R + 0.5)) ** 2) * 3.6));
+        const floorY = Math.max(2, colG - depth);
+        // 清空上方植被/建筑与弹坑体素
+        for (let y = colG + 6; y > floorY; y--) w.set(px, y, pz, B.AIR);
+        // 弹坑底部熔核与焦黑石层
+        if (dist < 1.25) w.set(px, floorY, pz, B.GLOW);
+        else if (dist < 3.4) w.set(px, floorY, pz, ((dx + dz) & 1) ? B.CHARRED : B.STONE);
+        else w.set(px, floorY, pz, ((dx * 3 + dz) & 1) ? B.CHARRED : B.GRAVEL);
+      }
+    }
+    this.world.applyBlockEdits(w.edits);
+
+    // 弹坑火星粒子（持续数秒）
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + Math.random() * 0.4;
+      const r = Math.random() * 4.2;
+      const fx = ix + Math.cos(a) * r;
+      const fz = iz + Math.sin(a) * r;
+      this.disasters.fireCells.push({ x: fx, y: Math.max(SEA, g - 1), z: fz, t: 3.5 + Math.random() * 2.5 });
+    }
+
+    const s = this.nearestSettle(ix, iz, 55);
+    if (s) {
+      s.morale = Math.max(10, s.morale - 14);
+      s.food *= 0.8;
+      s.wood *= 0.8;
+      s.pop = Math.max(2, s.pop - Math.min(4, Math.round(s.pop * 0.15)));
+    }
+    this.history.add('bad', s ? 'ev.meteorNear' : 'ev.meteor', s ? { name: s.name } : {}, this.clock.day, this.clock.year);
+    return {
+      ok: true,
+      msg: s ? t('god.meteorNear', { name: s.name }) : t('god.meteorWild'),
+      x: ix, y: g, z: iz, settle: s,
+    };
+  }
+
+  godEnlighten(x, z) {
+    const s = this.nearestSettle(x, z, 140);
+    if (!s) return { ok: false, msg: t('god.noSettleNear') };
+    s.wealth += 60;
+    s.wood += 60;
+    s.stone += 40;
+    s.food += 120;
+    s.morale = Math.min(100, s.morale + 25);
+    s.effects = s.effects.filter(e => e.kind !== 'drought' && e.kind !== 'blizzard' && e.kind !== 'plague');
+    if (s.buildQueue && s.buildQueue[0]) {
+      s.buildQueue[0].progress = Math.min(s.buildQueue[0].need, s.buildQueue[0].progress + s.buildQueue[0].need * 0.5);
+    }
+    const nat = this.nations.get(s.nationId);
+    const prevTech = nat ? nat.tech : 0;
+    if (nat) nat.techPoints += 220;
+    const newTech = nat ? nat.tech : 0;
+    const eraUp = !!(nat && newTech > prevTech);
+    if (eraUp) {
+      this.history.add('good', `ev.enlightenEra.${newTech}`, { name: s.name, nation: nat.name }, this.clock.day, this.clock.year);
+      return {
+        ok: true,
+        msg: t('god.enlightenEra', { nation: nat.name, era: t(`tech.${newTech}`) }),
+        x: s.x, y: s.g + 2, z: s.z, settle: s, eraUp: true,
+      };
+    }
+    this.history.add('good', 'ev.enlighten', { name: s.name }, this.clock.day, this.clock.year);
+    return {
+      ok: true,
+      msg: t('god.enlighten', { name: s.name }),
+      x: s.x, y: s.g + 2, z: s.z, settle: s, eraUp: false,
+    };
   }
 
   nearestSettle(x, z, maxD = 1e9) {

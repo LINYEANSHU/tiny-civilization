@@ -13,9 +13,10 @@ import { AUTOSAVE_MS, SEA } from './core/config.js';
 import { saveWorld as writeStoredWorld, loadWorld as readStoredWorld, deleteWorld as deleteStoredWorld, listWorlds as listStoredWorlds,
   MANUAL_SLOTS, serializeJournal, deserializeJournal, decodeWorldSave } from './save.js';
 import { t, getLang, toggleLang, applyStatic, onLangChange, evText } from './i18n.js';
-import { isSpaceSave, launchCampaign, playMode, restoreSpaceSave, SAVE_SLOTS, worldSlot, worldURL } from './space/modes.js';
+import { campaignReadiness, isSpaceSave, launchCampaign, playMode, restoreSpaceSave, SAVE_SLOTS, worldSlot, worldURL } from './space/modes.js';
 import { installLobby } from './space/lobby.js';
 import { phrase } from './space/strings.js';
+import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -71,9 +72,37 @@ const minimap = new Minimap($('minimap'), cm);
 let sim = null;
 let selected = null;        // {type:'agent'|'settle', id}
 let selectedAgent = null;
+let followAgentId = null;   // 跟随中的村民/士兵 ID
+let castMode = null;        // {act, labelKey} | null
+let historyTab = 'chronicle'; // 'chronicle' | 'nations'
 let autoSaveProtection = null;
 let consumeManualLoad = false;
 const AUTOSAVE_INTENT = 'tiny-civ.autosave-intent';
+
+const FEATURED_WORLDS = [
+  { id: 'emerald', seed: 'emerald-isles-42' },
+  { id: 'twin', seed: 'twin-continents-77' },
+  { id: 'fjords', seed: 'frozen-fjords-19' },
+  { id: 'steppe', seed: 'golden-steppe-88' },
+  { id: 'volcanic', seed: 'volcanic-ring-303' },
+];
+
+const CAST_POWERS = {
+  'd-drought': 'd.drought',
+  'd-flood': 'd.flood',
+  'd-fire': 'd.fire',
+  'd-blizzard': 'd.blizzard',
+  'd-plague': 'd.plague',
+  'd-meteor': 'd.meteor',
+  'b-settle': 'b.settle',
+  'b-forest': 'b.forest',
+  'b-food': 'b.food',
+  'b-enlighten': 'b.enlighten',
+};
+
+const SPEED_KEYS = { Digit1: 1, Digit2: 4, Digit3: 16, Digit4: 64, Digit5: 256 };
+const _castPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(SEA + 4));
+const _castHit = new THREE.Vector3();
 
 function takeAutosaveIntent(seed, slot) {
   try {
@@ -116,10 +145,22 @@ function worldName(seed) {
 }
 
 // ---------- 新闻横幅 ----------
-// 重大事件（good 类）：升格 / 建村 / 新国家 —— 与旧版文案关键词一致
-const IMPORTANT_GOOD_KEYS = new Set(['ev.devGrow.0', 'ev.devGrow.1', 'ev.devGrow.2', 'ev.devGrow.3', 'ev.foundJoin', 'ev.foundNew']);
+// 重大事件（good 类）：升格 / 建村 / 新国家 / 时代启迪
+const IMPORTANT_GOOD_KEYS = new Set([
+  'ev.devGrow.0', 'ev.devGrow.1', 'ev.devGrow.2', 'ev.devGrow.3',
+  'ev.foundJoin', 'ev.foundNew',
+  'ev.enlighten', 'ev.enlightenEra.1', 'ev.enlightenEra.2', 'ev.enlightenEra.3',
+]);
 let tickerTimer = 0;
 function pushTicker(ev) {
+  // 音频事件提示（时间跳跃期间静默，避免刷屏）
+  if (!sim?.jumping) {
+    if (ev.type === 'war') sfx.playWar();
+    else if (ev.key === 'ev.meteor' || ev.key === 'ev.meteorNear') sfx.playMeteor();
+    else if (ev.type === 'bad') sfx.playDisaster();
+    else if (ev.key && ev.key.startsWith('ev.enlighten')) sfx.playBless();
+    else if (ev.key === 'ev.foundJoin' || ev.key === 'ev.foundNew' || (ev.key && ev.key.startsWith('ev.devGrow'))) sfx.playSettle();
+  }
   const important = ev.type === 'war' || ev.type === 'bad'
     || (ev.type === 'good' && (ev.key ? IMPORTANT_GOOD_KEYS.has(ev.key)
       : (ev.text.includes('成长为') || ev.text.includes('建立'))));
@@ -135,7 +176,7 @@ function pushTicker(ev) {
     setTimeout(() => el.classList.add('hidden'), 400);
   }, 6500);
 }
-$('ticker').addEventListener('click', () => { refreshHistory(); $('historyPanel').classList.remove('hidden'); });
+$('ticker').addEventListener('click', () => { setHistoryTab('chronicle'); $('historyPanel').classList.remove('hidden'); });
 
 // ---------- 动态面板布局：强制 10px 分隔 ----------
 function layoutPanels() {
@@ -152,17 +193,28 @@ panelObserver.observe($('worldInfo'));
 panelObserver.observe($('perfPanel'));
 $('toolPanel').addEventListener('toggle', layoutPanels);
 
-// ---------- 语言切换 ----------
+// ---------- 语言切换 & 桌面默认展开工具栏 ----------
 applyStatic();
+if (window.innerWidth > 900) $('toolPanel').open = true;
 $('langLabel').textContent = getLang() === 'zh' ? 'EN' : '中';
 $('btnLang').addEventListener('click', () => toggleLang());
 
+// 首次用户交互时懒激活 WebAudio
+const _unlockAudio = () => sfx.unlock();
+window.addEventListener('pointerdown', _unlockAudio, { once: true, passive: true });
+window.addEventListener('keydown', _unlockAudio, { once: true, passive: true });
+
 // 语言切换后重绘所有动态面板（静态 DOM 由 i18n.applyStatic 处理）
 onLangChange(() => {
+  $('langLabel').textContent = getLang() === 'zh' ? 'EN' : '中';
+  syncAudioUi();
+  if (castMode) $('castText').textContent = t('cast.prompt', { power: t(castMode.labelKey) });
+  if ($('worldModal')?.open) renderWorldModal();
   if (!sim) return;
   updateHUD();
   refreshSettleList();
   refreshHistory();
+  refreshNations();
   syncMapModeUi();
   if (selected?.type === 'settle') selectSettle(selected.id);
   else if (selected?.type === 'agent') selectAgent(selected.id);
@@ -247,6 +299,7 @@ async function boot() {
   updateHUD();
   refreshSettleList();
   refreshHistory();
+  refreshNations();
   layoutPanels();
   if (consumeManualLoad || mayReplaceAutosave) checkpoint(true, mayReplaceAutosave);
 }
@@ -280,6 +333,17 @@ scene3d._renderCb = (dt, realDt) => {
   }
   scene3d.setEnvironment(envClock, wStr, sim.weather.intensity(wEnum));
 
+  // 相机跟踪已选村民/士兵（平滑追随，平移拖动或另选目标时自动解除）
+  if (followAgentId !== null) {
+    const fa = sim.agents.agents.get(followAgentId);
+    if (!fa) {
+      setFollowAgent(null, false);
+    } else {
+      const fy = Math.max(fa.y, cm.groundAt(Math.round(fa.x), Math.round(fa.z))) + 1.5;
+      scene3d.camGoal.target.set(fa.x, fy, fa.z);
+    }
+  }
+
   updateSelRing();
   minimap.render(camX, camZ, sim.settlements, sim.nations, sim.nations.wars, performance.now());
 };
@@ -289,6 +353,8 @@ setInterval(() => {
   updateHUD();
   refreshSettleList();
   refreshCivicProjects();
+  refreshSelectedAgentStats();
+  if (!$('historyPanel').classList.contains('hidden') && historyTab === 'nations') refreshNations();
 }, 400);
 
 setInterval(() => {
@@ -327,8 +393,31 @@ function updateHUD() {
     b.classList.toggle('active', !c.paused && parseInt(b.dataset.spd) === c.speed);
   });
   $('btnPause').classList.toggle('active', c.paused);
+  updateCampaignPill();
   refreshLobby();
 }
+
+function updateCampaignPill() {
+  const pill = $('campaignPill');
+  if (!pill) return;
+  if (mode !== 'campaign' || !sim) {
+    pill.classList.add('hidden');
+    return;
+  }
+  const readiness = campaignReadiness(sim);
+  const [age, pop, ind] = readiness.goals;
+  pill.classList.remove('hidden');
+  pill.classList.toggle('ready', readiness.ready);
+  const nextText = readiness.ready
+    ? t('campaign.ready')
+    : t('campaign.pill', {
+      age: age.progress, ageT: age.target,
+      pop: Math.floor(pop.progress), popT: pop.target,
+      ind: ind.progress, indT: ind.target,
+    });
+  if (pill.textContent !== nextText) pill.textContent = nextText;
+}
+$('campaignPill')?.addEventListener('click', () => $('btnModes').click());
 
 function refreshSettleList() {
   const el = $('settleList');
@@ -344,6 +433,7 @@ function refreshSettleList() {
       row.innerHTML = `<span class="dot" style="background:${col}"></span><span class="sname"></span><span class="cnt">${t('settle.popUnit', { n: Math.round(s.pop) })}</span>`;
       row.querySelector('.sname').textContent = s.name;
       row.addEventListener('click', () => {
+        setFollowAgent(null, false);
         scene3d.flyTo(s.x, s.z, 60);
         selectSettle(s.id);
       });
@@ -363,6 +453,7 @@ function refreshSettleList() {
 
 // ---------- 选择 ----------
 function selectSettle(id) {
+  setFollowAgent(null, false);
   selected = { type: 'settle', id };
   const s = sim.settleById(id);
   if (!s) return;
@@ -443,9 +534,29 @@ function refreshCivicProjects() {
   }
 }
 
+function setFollowAgent(id, notify = false) {
+  const prev = followAgentId;
+  followAgentId = id;
+  if (id !== null) {
+    const a = sim?.agents?.agents?.get(id);
+    if (!a) { followAgentId = null; return; }
+    scene3d.camGoal.dist = Math.min(scene3d.camGoal.dist, 30);
+    if (notify) toast(t('toast.followOn', { name: a.name }));
+  } else if (prev !== null && notify) {
+    toast(t('toast.followOff'));
+  }
+  const btn = $('btnFollowAgent');
+  if (btn && selected?.type === 'agent') {
+    const active = followAgentId === selected.id;
+    btn.classList.toggle('active', active);
+    btn.textContent = t(active ? 'agent.following' : 'agent.follow');
+  }
+}
+
 function selectAgent(id) {
   const a = sim.agents.agents.get(id);
   if (!a) return;
+  if (followAgentId !== null && followAgentId !== id) setFollowAgent(null, false);
   selected = { type: 'agent', id };
   selectedAgent = a;
   const s = sim.settleById(a.settleId);
@@ -458,17 +569,38 @@ function selectAgent(id) {
     : a.job === 'trader' ? t('agent.desc.trader')
     : a.job === 'child' ? t('agent.desc.child')
     : t('agent.desc.default');
+  const isFollowing = followAgentId === id;
   $('infoBody').innerHTML = `
     <h3>${escapeHtml(a.name)}</h3>
     <span class="tag">${escapeHtml(jobDef)}${s ? ' · ' + escapeHtml(s.name) : ''}${escapeHtml(armyName)}</span>
-    <div class="row"><span>${t('panel.status')}</span><b>${escapeHtml(stateName)}</b></div>
-    <div class="row"><span>${t('panel.pos')}</span><b>${Math.round(a.x)}, ${Math.round(a.z)}</b></div>
-    <div class="row"><span>${t('panel.hp')}</span><b>${Math.max(0, Math.round(a.hp * 10))}%</b></div>
-    <div class="note">${desc}</div>`;
+    <div class="row"><span>${t('panel.status')}</span><b id="agState">${escapeHtml(stateName)}</b></div>
+    <div class="row"><span>${t('panel.pos')}</span><b id="agPos">${Math.round(a.x)}, ${Math.round(a.z)}</b></div>
+    <div class="row"><span>${t('panel.hp')}</span><b id="agHp">${Math.max(0, Math.round(a.hp * 10))}%</b></div>
+    <div class="note">${desc}</div>
+    <div class="agent-actions"><button id="btnFollowAgent" type="button" class="tbtn agent-follow${isFollowing ? ' active' : ''}">${t(isFollowing ? 'agent.following' : 'agent.follow')}</button></div>`;
+  $('btnFollowAgent').addEventListener('click', () => {
+    setFollowAgent(followAgentId === id ? null : id, true);
+  });
   $('infoPanel').classList.remove('hidden');
 }
 
+function refreshSelectedAgentStats() {
+  if (selected?.type !== 'agent' || $('infoPanel').classList.contains('hidden')) return;
+  const a = sim.agents.agents.get(selected.id);
+  if (!a) return;
+  const stateName = a.state === 'work'
+    ? t(`st.work.${a.job}`) || t('st.work')
+    : t(`st.${a.state}`) || a.state;
+  const stEl = $('agState'), posEl = $('agPos'), hpEl = $('agHp');
+  if (stEl && stEl.textContent !== stateName) stEl.textContent = stateName;
+  const posText = `${Math.round(a.x)}, ${Math.round(a.z)}`;
+  if (posEl && posEl.textContent !== posText) posEl.textContent = posText;
+  const hpText = `${Math.max(0, Math.round(a.hp * 10))}%`;
+  if (hpEl && hpEl.textContent !== hpText) hpEl.textContent = hpText;
+}
+
 function deselect() {
+  setFollowAgent(null, false);
   selected = null;
   selectedAgent = null;
   $('infoPanel').classList.add('hidden');
@@ -497,13 +629,33 @@ function updateSelRing() {
   el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight - size / 2}px`;
 }
 
-// ---------- 点击拾取 ----------
+// ---------- 点击拾取 & 施法落地 ----------
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
-scene3d.onClick = (px, py) => {
+scene3d.onUserPan = () => {
+  if (followAgentId !== null) setFollowAgent(null, false);
+};
+scene3d.onRightClick = () => {
+  if (castMode) setCastMode(null);
+};
+scene3d.onClick = (px, py, ev) => {
   if (!sim) return;
   _ndc.set((px / window.innerWidth) * 2 - 1, -(py / window.innerHeight) * 2 + 1);
   _ray.setFromCamera(_ndc, scene3d.camera);
+
+  // 施法模式：精准点击地形位置施放神力
+  if (castMode) {
+    const hits = _ray.intersectObject(cm.group, true);
+    let pt = hits.length ? hits[0].point : null;
+    if (!pt && _ray.ray.intersectPlane(_castPlane, _castHit)) pt = _castHit;
+    if (pt) {
+      const ok = executePowerAt(castMode.act, pt.x, pt.z);
+      refreshHistory();
+      refreshNations();
+      if (ok && !ev?.shiftKey) setCastMode(null);
+    }
+    return;
+  }
 
   // 1) 村民
   const aid = characters.pick(_ray);
@@ -525,7 +677,7 @@ scene3d.onClick = (px, py) => {
   deselect();
 };
 
-// ---------- 历史 / 面板 ----------
+// ---------- 历史 / 诸国总览 ----------
 // E2：编年史类型过滤（'all' + history.add 实际使用的类型：war/build/trade/good/bad）
 let histFilter = 'all';
 function refreshHistory() {
@@ -533,15 +685,104 @@ function refreshHistory() {
   const el = $('histBody');
   const evs = [...sim.history.events].reverse();
   const shown = histFilter === 'all' ? evs : evs.filter(e => e.type === histFilter);
-  $('histCount').textContent = histFilter === 'all'
-    ? t('hist.count', { n: shown.length })
-    : t('hist.countFiltered', { a: shown.length, b: evs.length });
+  if (historyTab === 'chronicle') {
+    $('histCount').textContent = histFilter === 'all'
+      ? t('hist.count', { n: shown.length })
+      : t('hist.countFiltered', { a: shown.length, b: evs.length });
+  }
   el.innerHTML = shown.slice(0, 120).map(e => {
     const cls = e.type === 'war' ? 'war' : e.type === 'good' ? 'good' : e.type === 'bad' ? 'bad'
       : e.type === 'build' ? 'build' : e.type === 'trade' ? 'trade' : '';
     return `<div class="hev ${cls}"><span class="y">${escapeHtml(t('hist.year', { y: e.year }))}</span><span class="t">${escapeHtml(evText(e))}</span></div>`;
   }).join('') || `<div class="hev"><span class="t dim-note">${t('hist.empty')}</span></div>`;
 }
+
+function refreshNations() {
+  if (!sim) return;
+  const body = $('nationsBody');
+  if (!body) return;
+  const byNation = new Map();
+  for (const s of sim.settlements) {
+    if (s.nationId < 0) continue;
+    let list = byNation.get(s.nationId);
+    if (!list) { list = []; byNation.set(s.nationId, list); }
+    list.push(s);
+  }
+  const ranked = [];
+  for (const n of sim.nations.list) {
+    const members = byNation.get(n.id);
+    if (!members || !members.length) continue;
+    const pop = members.reduce((sum, s) => sum + s.pop, 0);
+    const capital = sim.settleById(n.capitalId) || members.reduce((a, b) => (b.pop > a.pop ? b : a), members[0]);
+    const enemies = [];
+    for (const w of sim.nations.wars) {
+      if (w.a === n.id || w.b === n.id) {
+        const other = sim.nations.get(w.a === n.id ? w.b : w.a);
+        if (other) enemies.push(other.name);
+      }
+    }
+    ranked.push({ nation: n, members, pop, capital, enemies });
+  }
+  ranked.sort((a, b) => b.pop - a.pop || b.nation.techPoints - a.nation.techPoints || b.members.length - a.members.length);
+  if (historyTab === 'nations') {
+    $('histCount').textContent = t('nations.count', { n: ranked.length });
+  }
+  body.innerHTML = '';
+  if (!ranked.length) {
+    body.innerHTML = `<div class="hev"><span class="t dim-note">${t('nations.empty')}</span></div>`;
+    return;
+  }
+  ranked.forEach((item, idx) => {
+    const { nation, members, pop, capital, enemies } = item;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nation-row';
+    btn.title = t('nations.flyHint');
+    const col = `#${nation.color.toString(16).padStart(6, '0')}`;
+    const warHtml = enemies.length
+      ? `<span class="nation-war">⚔ ${escapeHtml(t('nations.atWar', { enemies: enemies.join(', ') }))}</span>`
+      : `<span class="nation-peace">${escapeHtml(t('nations.peace'))}</span>`;
+    btn.innerHTML = `
+      <div class="nation-top">
+        <span class="nation-rank">#${idx + 1}</span>
+        <span class="nation-swatch" style="background:${col}"></span>
+        <span class="nation-name">${escapeHtml(nation.name)}</span>
+        <span class="nation-era">${escapeHtml(t(`tech.${nation.tech}`))}</span>
+      </div>
+      <div class="nation-meta">
+        <span>${escapeHtml(t('nations.pop', { n: Math.round(pop) }))}</span>
+        <span>${escapeHtml(t('nations.settles', { n: members.length }))}</span>
+        <span>${escapeHtml(t('nations.capital', { name: capital ? capital.name : t('row.none') }))}</span>
+        ${warHtml}
+      </div>`;
+    btn.addEventListener('click', () => {
+      if (!capital) return;
+      setFollowAgent(null, false);
+      scene3d.flyTo(capital.x, capital.z, 72);
+      selectSettle(capital.id);
+      $('historyPanel').classList.add('hidden');
+    });
+    body.appendChild(btn);
+  });
+}
+
+function setHistoryTab(tab) {
+  historyTab = tab === 'nations' ? 'nations' : 'chronicle';
+  document.querySelectorAll('.hp-tab').forEach(btn => {
+    const active = btn.dataset.tab === historyTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  $('chronicleView').classList.toggle('hidden', historyTab !== 'chronicle');
+  $('nationsView').classList.toggle('hidden', historyTab !== 'nations');
+  if (historyTab === 'chronicle') refreshHistory();
+  else refreshNations();
+}
+
+document.querySelectorAll('.hp-tab').forEach(btn => {
+  btn.addEventListener('click', () => setHistoryTab(btn.dataset.tab));
+});
+
 document.querySelectorAll('#histFilters button').forEach(b => {
   b.addEventListener('click', () => {
     histFilter = b.dataset.f;
@@ -550,7 +791,18 @@ document.querySelectorAll('#histFilters button').forEach(b => {
   });
 });
 
-$('btnHistory').addEventListener('click', () => { refreshHistory(); $('historyPanel').classList.toggle('hidden'); });
+$('btnHistory').addEventListener('click', () => {
+  const panel = $('historyPanel');
+  const open = panel.classList.contains('hidden') || historyTab !== 'chronicle';
+  setHistoryTab('chronicle');
+  panel.classList.toggle('hidden', !open);
+});
+$('btnNations').addEventListener('click', () => {
+  const panel = $('historyPanel');
+  const open = panel.classList.contains('hidden') || historyTab !== 'nations';
+  setHistoryTab('nations');
+  panel.classList.toggle('hidden', !open);
+});
 $('histClose').addEventListener('click', () => $('historyPanel').classList.add('hidden'));
 $('btnHelp').addEventListener('click', () => $('helpPanel').classList.toggle('hidden'));
 $('helpClose').addEventListener('click', () => $('helpPanel').classList.add('hidden'));
@@ -695,24 +947,165 @@ document.querySelectorAll('.jump').forEach(b => {
     refreshSettleList();
   });
 });
+// ---------- 音频与拍照模式 ----------
+function syncAudioUi() {
+  const btn = $('btnAudio');
+  if (!btn) return;
+  const muted = sfx.muted;
+  btn.classList.toggle('active', !muted);
+  const label = t(muted ? 'tooltip.audioOff' : 'tooltip.audioOn');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  const use = btn.querySelector('use');
+  if (use) use.setAttribute('href', muted ? '#i-mute' : '#i-sound');
+}
+syncAudioUi();
+$('btnAudio')?.addEventListener('click', () => {
+  const muted = sfx.toggle();
+  syncAudioUi();
+  toast(t(muted ? 'toast.audioOff' : 'toast.audioOn'));
+});
+
+function toggleHudHidden(force) {
+  const hidden = force !== undefined ? !!force : !document.body.classList.contains('hud-hidden');
+  document.body.classList.toggle('hud-hidden', hidden);
+  $('hudRestore').classList.toggle('hidden', !hidden);
+  if (hidden && castMode) setCastMode(null);
+}
+
+function takeSnapshot() {
+  sfx.unlock();
+  sfx.playShutter();
+  const flash = $('shutterFlash');
+  if (flash) {
+    flash.classList.remove('hidden');
+    flash.style.animation = 'none';
+    void flash.offsetWidth;
+    flash.style.animation = '';
+    setTimeout(() => flash.classList.add('hidden'), 280);
+  }
+  const url = scene3d.capturePNG();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tiny-civ-${seedStr}-y${sim ? sim.clock.year : 1}.png`;
+  a.click();
+  toast(t('toast.snapshotSaved'));
+}
+$('btnPhoto')?.addEventListener('click', takeSnapshot);
+$('btnHudRestore')?.addEventListener('click', () => toggleHudHidden(false));
+$('btnHudSnap')?.addEventListener('click', takeSnapshot);
+
 window.addEventListener('keydown', (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape') {
+    if (castMode) { setCastMode(null); return; }
+    if (document.body.classList.contains('hud-hidden')) { toggleHudHidden(false); return; }
     if (bigMapOpen) toggleBigMap(false);
     for (const id of ['helpPanel', 'historyPanel', 'savePanel']) $(id).classList.add('hidden');
     return;
   }
   if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  if ($('modePanel')?.open || $('worldModal')?.open) return;
   if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest('button, summary')) return;
   if (e.code === 'F3') { e.preventDefault(); $('perfPanel').classList.toggle('is-visible'); layoutPanels(); }
   if (e.code === 'Space' && sim) {
     e.preventDefault();
     togglePause();
   }
+  if (e.code in SPEED_KEYS && sim && !jumping) {
+    setSpeed(SPEED_KEYS[e.code]);
+    updateHUD();
+  }
   if (e.code === 'KeyM') toggleBigMap();
+  if (e.code === 'KeyH') toggleHudHidden();
+  if (e.code === 'KeyP') takeSnapshot();
 });
 
-// ---------- 上帝工具 ----------
+// ---------- 上帝工具 & 点击施法 ----------
+function setCastMode(act) {
+  if (!act || castMode?.act === act || !CAST_POWERS[act]) {
+    castMode = null;
+    document.body.classList.remove('cast-mode');
+    $('castBanner').classList.add('hidden');
+    document.querySelectorAll('.tp-sub button.casting').forEach(b => b.classList.remove('casting'));
+    return;
+  }
+  castMode = { act, labelKey: CAST_POWERS[act] };
+  document.body.classList.add('cast-mode');
+  $('castText').textContent = t('cast.prompt', { power: t(castMode.labelKey) });
+  $('castBanner').classList.remove('hidden');
+  document.querySelectorAll('.tp-sub button').forEach(b => b.classList.toggle('casting', b.dataset.act === act));
+}
+$('castCancel')?.addEventListener('click', () => setCastMode(null));
+
+function executePowerAt(act, tx, tz) {
+  if (!sim) return false;
+  switch (act) {
+    case 'd-drought': {
+      const ok = sim.godDisaster('drought', tx, tz);
+      toast(ok ? t('toast.drought') : t('toast.noTarget'));
+      return ok;
+    }
+    case 'd-flood': {
+      const ok = sim.godDisaster('flood', tx, tz);
+      toast(ok ? t('toast.flood') : t('toast.noTargetShort'));
+      return ok;
+    }
+    case 'd-fire': {
+      const ok = sim.godDisaster('fire', tx, tz);
+      toast(ok ? t('toast.fire') : t('toast.noTargetShort'));
+      return ok;
+    }
+    case 'd-blizzard': {
+      const ok = sim.godDisaster('blizzard', tx, tz);
+      toast(ok ? t('toast.blizzard') : t('toast.noTargetShort'));
+      return ok;
+    }
+    case 'd-plague': {
+      const ok = sim.godDisaster('plague', tx, tz);
+      toast(ok ? t('toast.plague') : t('toast.noTargetShort'));
+      return ok;
+    }
+    case 'd-meteor': {
+      const r = sim.godMeteorStrike(tx, tz);
+      toast(r.msg);
+      if (r.ok) particles.spawnBurst(r.x, r.y + 1.5, r.z, 'meteor');
+      return r.ok;
+    }
+    case 'b-settle': {
+      const r = sim.godFoundSettlement(Math.round(tx), Math.round(tz));
+      toast(r.msg);
+      if (r.ok) refreshSettleList();
+      return r.ok;
+    }
+    case 'b-forest': {
+      const r = sim.godPlantForest(tx, tz);
+      toast(r.msg);
+      if (r.ok) sfx.playBless();
+      return r.ok;
+    }
+    case 'b-food': {
+      const r = sim.godBlessFood(tx, tz);
+      toast(r.msg);
+      if (r.ok) {
+        particles.spawnBurst(tx, cm.groundAt(Math.round(tx), Math.round(tz)) + 2, tz, 'enlighten');
+        sfx.playBless();
+      }
+      return r.ok;
+    }
+    case 'b-enlighten': {
+      const r = sim.godEnlighten(tx, tz);
+      toast(r.msg);
+      if (r.ok) {
+        particles.spawnBurst(r.x, r.y + 1, r.z, 'enlighten');
+        if (selected?.type === 'settle' && selected.id === r.settle?.id) selectSettle(r.settle.id);
+      }
+      return r.ok;
+    }
+  }
+  return false;
+}
+
 document.querySelectorAll('.tool').forEach(btn => {
   btn.addEventListener('click', () => {
     const sub = btn.nextElementSibling;
@@ -724,37 +1117,119 @@ document.querySelectorAll('.tp-sub button').forEach(btn => {
   btn.addEventListener('click', () => {
     if (!sim) return;
     const act = btn.dataset.act;
-    const tx = scene3d.cam.target.x, tz = scene3d.cam.target.z;
+    if (CAST_POWERS[act]) {
+      setCastMode(act);
+      return;
+    }
+    setCastMode(null);
     switch (act) {
       case 'w-clear': sim.godWeather('clear', 3); toast(t('toast.clear')); break;
       case 'w-rain': sim.godWeather('rain', 2); toast(t('toast.rain')); break;
-      case 'w-storm': sim.godWeather('storm', 1); toast(t('toast.storm')); break;
+      case 'w-storm': sim.godWeather('storm', 1); toast(t('toast.storm')); sfx.playDisaster(); break;
       case 'w-snow': sim.godWeather('snow', 2); toast(t('toast.snow')); break;
       case 'w-fog': sim.godWeather('fog', 1); toast(t('toast.fog')); break;
-      case 'd-drought': toast(sim.godDisaster('drought', tx, tz) ? t('toast.drought') : t('toast.noTarget')); break;
-      case 'd-flood': toast(sim.godDisaster('flood', tx, tz) ? t('toast.flood') : t('toast.noTargetShort')); break;
-      case 'd-fire': toast(sim.godDisaster('fire', tx, tz) ? t('toast.fire') : t('toast.noTargetShort')); break;
-      case 'd-blizzard': toast(sim.godDisaster('blizzard', tx, tz) ? t('toast.blizzard') : t('toast.noTargetShort')); break;
-      case 'd-plague': toast(sim.godDisaster('plague', tx, tz) ? t('toast.plague') : t('toast.noTargetShort')); break;
-      case 'b-settle': {
-        const r = sim.godFoundSettlement(Math.round(tx), Math.round(tz));
+      case 'b-rain-fert': {
+        const r = sim.godFertile();
         toast(r.msg);
-        refreshSettleList();
+        sfx.playBless();
         break;
       }
-      case 'b-forest': { const r = sim.godPlantForest(tx, tz); toast(r.msg); break; }
-      case 'b-food': { const r = sim.godBlessFood(tx, tz); toast(r.msg); break; }
-      case 'b-rain-fert': { const r = sim.godFertile(); toast(r.msg); break; }
     }
     refreshHistory();
   });
 });
 
-$('btnRename').addEventListener('click', () => {
-  if (confirm(t('confirm.reroll'))) {
-    openWorldWithAutosave(String((Math.random() * 1e9) | 0));
+// ---------- 世界与种子弹窗 / 分享链接 ----------
+async function copyWorldLink() {
+  const shareUrl = new URL(worldURL(mode, seedStr), location.href).href;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      toast(t('toast.linkCopied'));
+      return;
+    }
+  } catch { /* fallback below */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = shareUrl;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    toast(t(ok ? 'toast.linkCopied' : 'toast.linkCopyFail'));
+  } catch {
+    toast(t('toast.linkCopyFail'));
   }
-});
+}
+
+function renderWorldModal() {
+  const dialog = $('worldModal');
+  if (!dialog) return;
+  dialog.innerHTML = `
+    <header class="mode-head">
+      <h2 id="worldModalTitle">${escapeHtml(t('world.modalTitle'))}</h2>
+      <button type="button" class="tbtn" id="wmClose">${escapeHtml(t('ui.close'))}</button>
+    </header>
+    <div class="wm-current">
+      <div>
+        <b>${escapeHtml(worldName(seedStr))}</b>
+        <span>${escapeHtml(t('world.current'))} · Seed ${escapeHtml(seedStr)}</span>
+      </div>
+      <button type="button" class="tbtn" id="wmCopyLink">${escapeHtml(t('world.copyLink'))}</button>
+    </div>
+    <div class="wm-section">${escapeHtml(t('world.featured'))}</div>
+    <div class="wm-presets">
+      ${FEATURED_WORLDS.map(w => `
+        <button type="button" class="wm-preset${seedStr === w.seed ? ' active' : ''}" data-seed="${escapeHtml(w.seed)}">
+          <div>
+            <b>${escapeHtml(t(`world.preset.${w.id}.name`))}</b>
+            <small>${escapeHtml(t(`world.preset.${w.id}.desc`))}</small>
+          </div>
+          <span class="wm-seed">${escapeHtml(w.seed)}</span>
+        </button>`).join('')}
+    </div>
+    <div class="wm-section">${escapeHtml(t('world.custom'))}</div>
+    <form id="wmForm" class="wm-form">
+      <input id="wmSeedInput" type="text" maxlength="64" placeholder="${escapeHtml(t('world.customPlaceholder'))}" value="" autocomplete="off" />
+      <button type="button" class="tbtn" id="wmRandom">${escapeHtml(t('world.random'))}</button>
+      <button type="submit" class="tbtn active">${escapeHtml(t('world.enter'))}</button>
+    </form>
+    <p class="wm-note">${escapeHtml(t('world.note'))}</p>`;
+
+  dialog.querySelector('#wmClose').addEventListener('click', () => dialog.close());
+  dialog.querySelector('#wmCopyLink').addEventListener('click', () => copyWorldLink());
+  dialog.querySelectorAll('.wm-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextSeed = btn.dataset.seed;
+      dialog.close();
+      openWorldWithAutosave(nextSeed);
+    });
+  });
+  const input = dialog.querySelector('#wmSeedInput');
+  dialog.querySelector('#wmRandom').addEventListener('click', () => {
+    input.value = String((Math.random() * 1e9) | 0);
+    input.focus();
+  });
+  dialog.querySelector('#wmForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const cleaned = input.value.trim() || String((Math.random() * 1e9) | 0);
+    dialog.close();
+    openWorldWithAutosave(cleaned);
+  });
+}
+
+function openWorldModal() {
+  const dialog = $('worldModal');
+  if (!dialog) return;
+  renderWorldModal();
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('#wmSeedInput')?.focus();
+}
+
+$('btnRename').addEventListener('click', openWorldModal);
+$('btnShare')?.addEventListener('click', copyWorldLink);
 
 const refreshLobby = installLobby(mode, () => sim, async () => {
   if (jumping) return 'liftWait';

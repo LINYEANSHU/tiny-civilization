@@ -21,6 +21,11 @@
       <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 3h11a2 2 0 0 1 2 2v2h-4M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V5"/><path d="M9 9h7M9 13h7M9 17h5"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
       <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6.2l3-3a4 4 0 0 0-5.6-5.6l-1.5 1.5"/><path d="M14 10a4 4 0 0 0-5.6-.2l-3 3a4 4 0 0 0 5.6 5.6l1.5-1.5"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-2h4l2 2h4v12H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9l5 6M21 9l-5 6"/></symbol>
+      <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 18h18l-1-10-4.5 4L12 5l-3.5 7L4 8z"/></symbol>
     </defs>
   </svg>
 
@@ -30,12 +35,18 @@
 
   <!-- 顶部左：世界信息 -->
   <div id="worldInfo" class="panel glass">
-    <div class="wi-row"><span id="worldName">—</span><button id="btnRename" data-i18n-title="tooltip.rename">⟳</button><button id="btnModes" type="button" aria-haspopup="dialog">游戏模式</button></div>
+    <div class="wi-row">
+      <span id="worldName">—</span>
+      <button id="btnRename" type="button" data-i18n-title="tooltip.rename">⟳</button>
+      <button id="btnShare" type="button" class="wi-icon-btn" data-i18n-title="tooltip.share"><svg class="ic"><use href="#i-link"/></svg></button>
+      <button id="btnModes" type="button" aria-haspopup="dialog">游戏模式</button>
+    </div>
     <div class="wi-sub">Seed <span id="seedLabel">—</span></div>
     <div class="wi-grid">
       <span id="dateLabel">—</span><span id="seasonLabel">—</span>
       <span id="clockLabel">—</span><span id="weatherLabel">—</span>
     </div>
+    <button id="campaignPill" type="button" class="wi-campaign hidden" data-i18n-title="campaign.pillTip"></button>
   </div>
 
   <!-- 顶部右：性能 -->
@@ -61,8 +72,11 @@
     <div class="tb-sep"></div>
     <button id="btnSun" class="tbtn icon active" data-i18n-title="tooltip.sun"><svg class="ic"><use href="#i-sun"/></svg></button>
     <button id="btnHistory" class="tbtn icon" data-i18n-title="tooltip.history"><svg class="ic"><use href="#i-scroll"/></svg></button>
+    <button id="btnNations" class="tbtn icon" data-i18n-title="tooltip.nations"><svg class="ic"><use href="#i-crown"/></svg></button>
     <button id="btnMap" class="tbtn icon" data-i18n-title="tooltip.map"><svg class="ic"><use href="#i-map"/></svg></button>
     <button id="btnSave" class="tbtn icon" data-i18n-title="tooltip.save"><svg class="ic"><use href="#i-save"/></svg></button>
+    <button id="btnAudio" class="tbtn icon" data-i18n-title="tooltip.audioOn"><svg class="ic"><use href="#i-sound"/></svg></button>
+    <button id="btnPhoto" class="tbtn icon" data-i18n-title="tooltip.photo"><svg class="ic"><use href="#i-camera"/></svg></button>
     <button id="btnLang" class="tbtn icon lang" data-i18n-title="ui.langTip"><span id="langLabel">EN</span></button>
     <button id="btnHelp" class="tbtn" data-i18n-title="tooltip.help">?</button>
   </div>
@@ -82,12 +96,13 @@
       <div class="tp-sub" data-sub="disaster">
         <button data-act="d-drought" data-i18n="d.drought">干旱</button><button data-act="d-flood" data-i18n="d.flood">洪水</button>
         <button data-act="d-fire" data-i18n="d.fire">野火</button><button data-act="d-blizzard" data-i18n="d.blizzard">暴风雪</button>
-        <button data-act="d-plague" data-i18n="d.plague">疫病</button>
+        <button data-act="d-plague" data-i18n="d.plague">疫病</button><button data-act="d-meteor" data-i18n="d.meteor">陨石天降</button>
       </div>
       <button class="tool" data-tool="bless"><svg class="ic"><use href="#i-spark"/></svg><span data-i18n="god.bless">恩赐</span></button>
       <div class="tp-sub" data-sub="bless">
         <button data-act="b-settle" data-i18n="b.settle">创建聚落</button><button data-act="b-forest" data-i18n="b.forest">播种森林</button>
         <button data-act="b-food" data-i18n="b.food">赐予食物</button><button data-act="b-rain-fert" data-i18n="b.rainfert">风调雨顺</button>
+        <button data-act="b-enlighten" data-i18n="b.enlighten">时代启迪</button>
       </div>
     </div>
     <div class="tp-title" style="margin-top:10px" data-i18n="god.settlements">聚落</div>
@@ -108,18 +123,30 @@
     <div class="map-hint" data-i18n="map.hint">点击展开全景地图 · M 收起</div>
   </div>
 
-  <!-- 历史面板 -->
+  <!-- 历史与诸国总览面板 -->
   <div id="historyPanel" class="glass hidden">
-    <div class="hp-title"><span data-i18n="hist.title">世界编年史</span> <span id="histCount" class="hp-count"></span> <button id="histClose">✕</button></div>
-    <div id="histFilters" class="hist-filters">
-      <button data-f="all" class="active" data-i18n="hist.all">全部</button>
-      <button data-f="war" data-i18n="hist.war">战争</button>
-      <button data-f="build" data-i18n="hist.build">建设</button>
-      <button data-f="trade" data-i18n="hist.trade">贸易</button>
-      <button data-f="good" data-i18n="hist.good">吉兆</button>
-      <button data-f="bad" data-i18n="hist.bad">凶兆</button>
+    <div class="hp-title">
+      <div class="hp-tabs" role="tablist">
+        <button type="button" class="hp-tab active" data-tab="chronicle" role="tab" aria-selected="true" data-i18n="tab.chronicle">编年史</button>
+        <button type="button" class="hp-tab" data-tab="nations" role="tab" aria-selected="false" data-i18n="tab.nations">诸国总览</button>
+      </div>
+      <span id="histCount" class="hp-count"></span>
+      <button id="histClose" type="button">✕</button>
     </div>
-    <div id="histBody"></div>
+    <div id="chronicleView" class="hp-view">
+      <div id="histFilters" class="hist-filters">
+        <button data-f="all" class="active" data-i18n="hist.all">全部</button>
+        <button data-f="war" data-i18n="hist.war">战争</button>
+        <button data-f="build" data-i18n="hist.build">建设</button>
+        <button data-f="trade" data-i18n="hist.trade">贸易</button>
+        <button data-f="good" data-i18n="hist.good">吉兆</button>
+        <button data-f="bad" data-i18n="hist.bad">凶兆</button>
+      </div>
+      <div id="histBody"></div>
+    </div>
+    <div id="nationsView" class="hp-view hidden">
+      <div id="nationsBody"></div>
+    </div>
   </div>
 
   <!-- 存档管理面板（E1） -->
@@ -139,10 +166,26 @@
       <p data-i18n-html="help.god"><b>上帝</b>：左侧面板改变天气、降下灾害、创建聚落</p>
       <p data-i18n-html="help.map"><b>地图</b>：M 或 🗗 打开全屏世界全景，点击任意位置跳转；右下角「政」切换小地图政治模式</p>
       <p data-i18n-html="help.save"><b>存档</b>：💾 打开存档管理（自动存档 + 3 个手动槽位），读取存档会离开当前世界</p>
+      <p data-i18n-html="help.photo"><b>拍摄与跟随</b>：H 隐藏界面进入明信片模式 · P 截取 PNG 快照 · 选中村民可开启跟随视角</p>
     </div>
   </div>
 
   <dialog id="modePanel" class="glass" aria-labelledby="modeTitle"></dialog>
+  <dialog id="worldModal" class="glass" aria-labelledby="worldModalTitle"></dialog>
+
+  <!-- 施法模式悬浮横幅 -->
+  <div id="castBanner" class="glass hidden" role="status">
+    <svg class="ic icf"><use href="#i-spark"/></svg>
+    <span id="castText"></span>
+    <button id="castCancel" type="button" class="tbtn" data-i18n="cast.cancel">取消</button>
+  </div>
+
+  <!-- 拍照模式恢复悬浮胶囊 -->
+  <div id="hudRestore" class="glass hidden">
+    <button id="btnHudRestore" type="button" class="tbtn" data-i18n="photo.restore">显示界面 (H)</button>
+    <button id="btnHudSnap" type="button" class="tbtn" data-i18n="photo.snap">拍照 (P)</button>
+  </div>
+  <div id="shutterFlash" class="hidden" aria-hidden="true"></div>
 
   <!-- 底部提示条 -->
   <div id="toast" class="hidden" role="status" aria-live="polite"></div>

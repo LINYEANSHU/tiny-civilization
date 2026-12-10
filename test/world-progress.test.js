@@ -57,3 +57,37 @@ test('malformed save records are rejected and legacy block journals migrate', ()
   assert.throws(() => decodeWorldSave({ ...valid, journal: [null] }));
   assert.throws(() => decodeWorldSave({ ...valid, sim: { ...valid.sim, settlements: [null] } }));
 });
+
+test('meteor strike carves crater with embers and era enlightenment advances nation tech', () => {
+  const blockEdits = [];
+  const mockCm = {
+    terrain: { sample: () => ({ h: 35, biome: 2, temp: 0.2, moist: 0.5, riv: 0 }) },
+    groundAt: () => 35,
+    applyBlockEdits(edits) { blockEdits.push(...edits); },
+    applyPlantEdits() {},
+  };
+  const sim = new Sim('powers-demo', mockCm);
+  const town = new Settlement();
+  town.id = 0;
+  town.name = 'Solis';
+  town.x = 40;
+  town.z = 40;
+  town.g = 35;
+  town.pop = 14;
+  town.nationId = 0;
+  sim.settlements.push(town);
+  sim.nations.createFromSettlements(sim.settlements, sim.names, sim.history);
+
+  const meteor = sim.godMeteorStrike(42, 42);
+  assert.equal(meteor.ok, true);
+  assert.ok(blockEdits.length > 50, 'meteor strike should carve voxel crater blocks');
+  assert.ok(sim.disasters.fireCells.length >= 20, 'meteor strike should spawn fire/ember cells');
+  assert.equal(sim.history.events.at(-1).key, 'ev.meteorNear');
+
+  const prevTech = sim.nations.get(0).tech;
+  const enlighten = sim.godEnlighten(40, 40);
+  assert.equal(enlighten.ok, true);
+  assert.equal(enlighten.eraUp, true);
+  assert.ok(sim.nations.get(0).tech > prevTech, 'enlightenment should advance tech era');
+  assert.ok(sim.history.events.at(-1).key.startsWith('ev.enlightenEra.'));
+});

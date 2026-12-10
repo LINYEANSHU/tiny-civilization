@@ -134,7 +134,7 @@ export class Disasters {
       case 'fire': {
         const event = { kind, x, z, settleId: settle ? settle.id : -1, untilDay: day + 2, data: { r: 1, x, z, burnT: 0 } };
         this.active.push(event);
-        history.add('bad', settle ? 'ev.fireNear' : 'ev.fire', { name: settle.name }, day, clock.year);
+        history.add('bad', settle ? 'ev.fireNear' : 'ev.fire', settle ? { name: settle.name } : {}, day, clock.year);
         return true;
       }
       case 'blizzard': {
