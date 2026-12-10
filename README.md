@@ -1,55 +1,62 @@
-# Tiny Civilization · 微缩文明
+# Tiny Civilization
 
-**简体中文** · [English](README.en.md) · [CI](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
+**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
 
-<img src="assets/readme/hero.svg" width="100%" alt="Tiny Civilization：浏览器里自主发展的体素文明；村落、农田与村民的示意图">
+<img src="assets/readme/hero-en.svg" width="100%" alt="Tiny Civilization: a browser voxel civilization that develops on its own; illustrated village, fields and villagers">
 
-**给世界一个种子，看村庄自己长成历史。**
-在程序生成的体素大陆上，村民采集、种田、建屋，聚落发展为国家，贸易与战争写进编年史。
-你可以安静观察，也可以改变天气、播种森林或创建聚落。
+<p align="center">
+  <a href="https://linyeanshu.github.io/tiny-civilization/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20Live%20Demo-GitHub%20Pages-0ea5e9?style=for-the-badge" alt="Launch Tiny Civilization Live Demo"></a>
+</p>
 
-## Windows 下载
+> **Try it instantly in your browser (zero install):** [https://linyeanshu.github.io/tiny-civilization/](https://linyeanshu.github.io/tiny-civilization/)
 
-**[下载 Windows x64 便携版（ZIP）](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.0.0/tiny-civilization-windows-x64.zip)** · [发布说明](https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.0.0)
 
-完整解压 ZIP，进入 `Tiny Civilization` 文件夹并双击 `Tiny Civilization.exe`。世界生成后就能观察初始聚落。移动游戏时请保留整个文件夹。
-该下载为 Windows v1.0.0。星际模式可从当前源码运行。
+**Give the world a seed. Watch villages turn into history.**
+Villagers gather, farm and build on a procedural voxel continent. Settlements form nations; trade and war enter the chronicle.
+Watch quietly, or change the weather, plant a forest or found a settlement.
 
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="Tiny Civilization Windows 桌面版，显示体素聚落、世界编年史、时间控制和小地图">
+## Download for Windows
+
+**[Download the portable Windows x64 build (ZIP)](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.0.0/tiny-civilization-windows-x64.zip)** · [Release notes](https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.0.0)
+
+Extract the entire ZIP, open the `Tiny Civilization` folder, and double-click `Tiny Civilization.exe`. When the world is ready, you can watch the first settlement. Keep the folder together when moving the game.
+This download is Windows v1.0.0. The interstellar modes run from the current source.
+
+<img src="assets/readme/windows-desktop.webp" width="100%" alt="Tiny Civilization for Windows showing a voxel settlement, the world chronicle, time controls and a minimap">
 
 <details>
-<summary>查看浏览器界面（桌面与窄屏）</summary>
+<summary>View the browser layouts (desktop and narrow)</summary>
 
-<img src="assets/readme/current-desktop.png" width="100%" alt="浏览器桌面布局，显示体素海岸边的聚落、世界信息、时间控制和小地图">
+<img src="assets/readme/current-desktop.png" width="100%" alt="Desktop browser layout showing a coastal voxel settlement, world information, time controls and a minimap">
 
-<img src="assets/readme/current-mobile.png" width="390" alt="窄屏文明界面：聚落仍在中央，工具折叠在左上，底部控制换行排列">
+<img src="assets/readme/current-mobile.png" width="390" alt="Narrow civilization layout: the settlement stays central, tools collapse at the top and time controls wrap at the bottom">
 
-截图来自 2026-11-06 的桌面 Chromium 审查，使用 SwiftShader 在 CPU 上执行 WebGL；未测试真实手机硬件。
+Captured during the November 6, 2026 desktop Chromium review with SwiftShader CPU WebGL rendering. Physical phone hardware was not tested.
 
 </details>
 
-## 世界如何自己发展
+## How the world develops
 
-- **地形有种子**：10,000 × 10,000 方块的逻辑世界按区块生成；相同种子复现初始地形。
-- **聚落有需求**：居民采集与耕作，聚落按粮食、住房、仓储等需求自主扩建。
-- **距离改变模拟粒度**：附近运行村民行为，远方按聚落推演，资源与人口沿用同一份状态。
-- **环境会留下影响**：四季、天气、洪水、野火和疫病参与世界演化。
-- **历史可以追踪**：国家、商路、战争和征服出现在全景地图与可筛选编年史中。
+- **Seeded terrain.** The logical world spans 10,000 × 10,000 blocks and generates in chunks. A seed reproduces its initial terrain.
+- **Settlements have needs.** Residents gather and farm; settlements expand around food, housing, storage and other demands.
+- **Distance changes simulation detail.** Nearby villagers run individual behaviors; remote settlements use aggregate simulation over the same population and resource state.
+- **The environment has consequences.** Seasons, weather, floods, wildfires and disease affect the evolving world.
+- **History is traceable.** Nations, trade routes, wars and conquest appear on the full map and in a filterable chronicle.
 
-没有胜负或任务。时间控制与「上帝之手」让你比较长期演变，也能随时回到普通速度继续观察。
+There are no victory conditions or quests. Time controls and god tools let you compare long-term changes and return to ordinary observation anytime.
 
-## 星际时代
+## The interstellar age
 
-从世界信息栏打开「游戏模式」。**自由星际**直接进入星图并指挥一颗具备初代航天技术的母星。**文明升轨**先运行地面世界。度过两年、任一聚落曾达到 12 人，并建成至少一个采石场、市场或谷仓后，即可执行升轨。「将当前地面世界带入战役」会复制现有大陆进度，升轨时将其封存为可导出的地面存档。
+Open **Game modes** in the world header. **Interstellar sandbox** starts on the star atlas with a spacefaring homeworld. **Rise to orbit** begins on the ground. After two years, a peak population of 12 in one settlement and a completed quarry, market or granary, the campaign can launch. **Use this ground world for the campaign** copies your existing world. Launching preserves its final ground state as an exportable archive.
 
-- 每个种子生成 192 个恒星系。选取恒星查看其行星轨道、恒星预报和行星资源，从自己控制的星球派出勘察、殖民、贸易、议和或军事任务。
-- 电力、矿产、科研与舰队在各行星结算。每颗有人居住的行星都有独立的当地文明身份。征服改变所属势力，竞争对手也会扩张和反击。重点行星逐年推演，远方文明按八年批次更新。
-- 科研分为 4 个时代和 6 条行星适应路线，共 90 项。温带、海洋、冰封、干旱、火山与高辐射环境提供不同发展条件。
-- 星际通信以光速传播，舰队以亚光速航行，星系内转移考虑轨道窗口。双体轨道、平均辐照和行星评分用于推演。部分临近寿命终点的恒星使用加速情景时间表，可经历膨胀和坍缩。
+- Explore 192 seeded star systems. Inspect orbits, stellar forecasts and planetary resources, then send survey, settlement, trade, truce or military missions from a controlled world.
+- Each inhabited planet has a resident civilization. Its allegiance can change, and competitors expand and retaliate. Key worlds update annually and distant civilizations update in batches of eight years.
+- Four technological ages and six environment-specific paths contain 90 projects. Planetary terrain and climate determine which adaptations are available.
+- Signals travel at light speed and interstellar ships travel below it. Local transfers use orbital windows. The simulation models two-body orbits and average stellar flux. Some aging stars follow accelerated scenario timetables so their expansion and collapse can affect a campaign.
 
-## 从源码运行浏览器版
+## Run the browser version from source
 
-需要 Node.js 22+、npm 和现代桌面浏览器。地面阶段需要 WebGL 2，自由星际可直接以 Canvas 2D 运行。
+Requires Node.js 22+, npm and a modern desktop browser. Ground mode needs WebGL 2. The interstellar sandbox runs in Canvas 2D.
 
 ```bash
 git clone https://github.com/LINYEANSHU/tiny-civilization.git
@@ -58,77 +65,78 @@ npm ci
 npm run dev
 ```
 
-打开 `http://127.0.0.1:8138`，等待世界生成后即可观察初始聚落。
-用「工具与聚落」选择聚落，或打开地图跳转到其他位置。
+Open `http://127.0.0.1:8138` and wait for world generation.
+Choose a settlement under “Tools & settlements”, or open the map to jump elsewhere.
 
 ```text
 http://127.0.0.1:8138/?seed=my-world
 ```
 
-URL 的 `seed` 指定初始世界；自动生成的种子也会写回 URL，刷新时用于匹配自动存档。
-`?mode=space&seed=my-world` 直接打开自由星际，`?mode=campaign` 进入或继续文明升轨。
+The URL's `seed` sets the initial world. Generated seeds are written back to the URL so reloading can find the matching autosave.
+Use `?mode=space&seed=my-world` to open the sandbox or `?mode=campaign` to start or continue Rise to orbit.
 
 ```bash
-npm run build       # 输出 dist/
-npm run preview     # 预览生产构建
+npm run build       # output: dist/
+npm run preview     # preview the production build
 ```
 
-Windows PowerShell 如拦截 npm 脚本，可使用 `npm.cmd` 执行相同命令。
+If Windows PowerShell blocks npm scripts, use `npm.cmd` for the same commands.
 
-## 观察与干预
+## Observe and intervene
 
-| 操作 | 方式 |
+| Action | Input |
 | --- | --- |
-| 平移 / 旋转 / 缩放 | 左键拖动或 WASD / 中键拖动 / 滚轮 |
-| 查看居民或聚落 | 点击村民、建筑或地面 |
-| 暂停 / 变速 | `Space` / 底部 1×–256× 按钮 |
-| 长期演变 | +1 年、+10 年、+100 年按钮 |
-| 全景地图 / 关闭面板 | `M` / `Escape` |
-| 编年史 / 存档 | 底部对应按钮 |
-| 改天气、降灾害、赐食物 | 「工具与聚落」中的上帝工具 |
-| 安排谷仓或市场优先施工 | 点选聚落 →「民生工程」，按标价使用聚落自己的材料 |
-| 性能详情 | `F3` |
+| Pan / orbit / zoom | Left-drag or WASD / middle-drag / scroll |
+| Inspect a resident or settlement | Click a villager, building or ground |
+| Pause / change speed | `Space` / bottom 1×–256× buttons |
+| Long-term evolution | +1, +10 and +100 year buttons |
+| Full map / close panels | `M` / `Escape` |
+| Chronicle / saves | Corresponding bottom buttons |
+| Weather, disasters, food gifts | God tools under “Tools & settlements” |
+| Performance details | `F3` |
 
-高速演化时可使用底部日照锁定，减少昼夜切换造成的闪烁。语言按钮切换中文/英文。
+Use sunlight lock during accelerated simulation to reduce day/night flicker. The language button switches Chinese and English.
 
-## 保存、导出与恢复
+## Save, export and restore
 
-IndexedDB 每 3 分钟或页面隐藏时自动存档，并提供 3 个手动槽位。
-底部存档面板可保存、读取、删除槽位，以及导出/导入 JSON。
-存档包含种子、时钟（含暂停和倍速）、聚落及施工队列、国家、体素编辑日志、历史和镜头状态。
-三个游戏模式各有独立自动存档和手动槽位。星际进度同时记录科研、行星文明和在途任务，并在执行命令和推进时间后自动保存。原地面 v2/v3 存档仍可读取和导入。
+Select a settlement and open Civic Projects to put a granary or market first in its queue using the settlement's own materials.
 
-直接打开游戏会继续自动存档。指定 URL 种子时，游戏会恢复同种子存档，并在浏览其他种子时保留原自动存档。从存档管理读取手动槽位后，可继续从该世界自动保存。
-同一种子决定初始世界，已演化的世界还需要存档。Windows 桌面版默认在 `%APPDATA%\Entertainment Desktop\tiny-civilization` 保存数据。
+IndexedDB autosaves every 3 minutes and when the page is hidden. It also provides 3 manual slots.
+The bottom save panel supports saving, loading, deleting and JSON export/import.
+Saves include the seed, clock, settlements, nations, voxel-edit journal, history and camera state.
+Each mode has its own autosave and manual slots. Interstellar progress includes research, resident civilizations and missions in transit, and autosaves after major commands and time jumps. Older v2/v3 ground saves still load and import.
 
-## 验证与边界
+Opening the game resumes the autosave, including the pause state and speed. A shared seed URL preserves the autosave of another world. Loading a manual slot from Save Manager resumes autosaving from that world.
+A seed preserves the initial world. An evolved world also needs its save. The Windows app stores data in `%APPDATA%\Entertainment Desktop\tiny-civilization` by default.
 
-2026-11-06 重新执行：
+## Verification and limits
+
+Re-run on November 6, 2026:
 
 ```bash
 node _verify_optim.mjs check
 npm run build
 ```
 
-- 全部 `src/**/*.js` 通过 `node --check`；生产构建通过。
-- 现有 CPU 行为校验与基线 **`92fb878f`** 一致，覆盖地形、噪声、领地、方块和网格裁剪等价性。
-- 同日浏览器审查覆盖桌面/窄屏布局、聚落选择、编年史、手动槽位、地图、语言切换及种子刷新恢复。
-- 游戏使用 Three.js / WebGL 2。Windows 桌面版通过 SwiftShader 在 CPU 上渲染；浏览器版遵循浏览器的渲染设置。
-- 使用 `node --test test/world-progress.test.js` 验证时钟、民生工程与存档兼容性。
-- 使用 `node --test test/interstellar.test.js` 验证星图生成、恒星演化、光速延迟、殖民与征服、科研依赖和升轨兼容性。
+- Every `src/**/*.js` file passed `node --check`; the production build passed.
+- The existing CPU behavior verifier matched baseline **`92fb878f`**, covering terrain, noise, claims, blocks and mesh-clipping equivalence.
+- The same-day browser review covered desktop/narrow layouts, settlement selection, Chronicle, manual slots, map, language switching and seed persistence on reload.
+- The game uses Three.js / WebGL 2. The Windows app renders on the CPU with SwiftShader. The web version follows the browser's rendering settings.
+- Run `node --test test/world-progress.test.js` to check hourly simulation, civic projects, and save compatibility.
+- Run `node --test test/interstellar.test.js` to check the atlas, stellar evolution, signal delay, colonization, conquest, research dependencies and campaign migration.
 
-## 开发入口
+## Development entry points
 
-在 Windows x64 上使用 Node.js 24 运行 `node desktop/build.cjs`，桌面包生成到 `desktop/dist/`。[桌面构建脚本](desktop/build.cjs)
+On Windows x64 with Node.js 24, run `node desktop/build.cjs` to produce the desktop package in `desktop/dist/`. [Desktop build script](desktop/build.cjs)
 
-`src/world/` 管地形、区块与 Worker 网格，`src/sim/` 管地面居民、聚落、国家和时间，`src/space/` 管星图、星际模拟和界面，`src/save.js` 管持久化。
-设计取舍见 [DESIGN.md](DESIGN.md)。
+`src/world/` handles terrain, chunks and Worker meshing. `src/sim/` handles ground residents, settlements, nations and time. `src/space/` handles the atlas and interstellar simulation and interface. `src/save.js` handles persistence.
+See [DESIGN.md](DESIGN.md) for the design notes (Chinese).
 
-## 贡献者
+## Contributors
 
 [LINYEANSHU](https://github.com/LINYEANSHU)
 
-## 许可与来源
+## License and sources
 
-[MIT](LICENSE) © 2026 LINYEANSHU。运行时使用 [Three.js](https://threejs.org/)，开发构建使用 [Vite](https://vite.dev/)。
-地形、网格与贴图体系延续作者的 WorldForge；分块体素世界管理受到 [Minecraft](https://www.minecraft.net/) 启发。
+[MIT](LICENSE) © 2026 LINYEANSHU. Runtime rendering uses [Three.js](https://threejs.org/); development and builds use [Vite](https://vite.dev/).
+Terrain, meshing and textures continue the author's WorldForge work. Chunked voxel world management draws inspiration from [Minecraft](https://www.minecraft.net/).
