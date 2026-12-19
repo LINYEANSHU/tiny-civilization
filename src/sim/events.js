@@ -62,22 +62,20 @@ export class Disasters {
     switch (kind) {
       case 'drought': {
         if (!settle || settle.hasEffect('drought')) return false;
-        settle.addEffect('drought', day + 12 + ((Math.random() * 20) | 0));
-        // 作物枯萎（视觉）
-        const edits = [];
+        // 枯株只在灾害发生时抽取一次，随效果存档，重载区块不再掷骰。
+        const withered = {};
+        settle.addEffect('drought', day + 12 + ((Math.random() * 20) | 0), { withered });
         for (const f of settle.farms) {
           if (f.destroyed) continue;
           const midZ = f.z0 + (f.dp >> 1);
           for (let fx = f.x0 + 1; fx <= f.x0 + f.wd - 2; fx++) {
             for (let fz = f.z0 + 1; fz <= f.z0 + f.dp - 2; fz++) {
               if (fz === midZ || Math.random() < 0.55) continue;
-              edits.push([fx, f.g + 1, fz, B.WHEAT_YOUNG, 1]);
-              edits.push([fx, f.g + 1, fz, B.WHEAT, 1]);
-              edits.push([fx, f.g + 1, fz, B.DEADBUSH, 0]);
+              withered[`${fx},${fz}`] = true;
             }
           }
         }
-        env.cm.applyPlantEdits(edits, { journal: false });
+        if (!env.jumping) settle.syncCrops(env.cm, { cells: withered });
         settle.morale -= 8;
         history.add('bad', 'ev.drought', { name: settle.name }, day, clock.year);
         this.active.push({ kind, x, z, settleId: settle.id, untilDay: day + 14 });
@@ -108,16 +106,7 @@ export class Disasters {
           if (Math.hypot(f.x0 + 3 - settle.x, f.z0 + 2 - settle.z) < R + 4) {
             f.destroyed = true;
             destroyed++;
-            const pedits = [];
-            const midZ = f.z0 + (f.dp >> 1);
-            for (let fx = f.x0 + 1; fx <= f.x0 + f.wd - 2; fx++) {
-              for (let fz = f.z0 + 1; fz <= f.z0 + f.dp - 2; fz++) {
-                if (fz === midZ) continue;
-                pedits.push([fx, f.g + 1, fz, B.WHEAT, 1]);
-                pedits.push([fx, f.g + 1, fz, B.WHEAT_YOUNG, 1]);
-              }
-            }
-            env.cm.applyPlantEdits(pedits, { journal: false });
+            settle.syncCrops(env.cm, { farm: f });
           }
         }
         settle.food *= 0.65;
@@ -203,7 +192,10 @@ export class Disasters {
         }
         if (e.data.restoreDay && clock.day >= e.data.restoreDay) {
           // 农田恢复
-          if (s) for (const f of s.farms) f.destroyed = false;
+          if (s) {
+            for (const f of s.farms) f.destroyed = false;
+            if (s.nearCamera && !env.jumping) s.syncCrops(env.cm);
+          }
           this.active.splice(i, 1);
         }
       } else if (e.kind === 'plague' && s) {

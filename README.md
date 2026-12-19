@@ -1,62 +1,50 @@
-# Tiny Civilization
-
-**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
-
-<img src="assets/readme/hero-en.svg" width="100%" alt="Tiny Civilization: a browser voxel civilization that develops on its own; illustrated village, fields and villagers">
+<h1 align="center"><img src="assets/readme/first-orbit.svg" width="100%" alt="Tiny Civilization · From a village to an ocean planet"></h1>
 
 <p align="center">
-  <a href="https://linyeanshu.github.io/tiny-civilization/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20Live%20Demo-GitHub%20Pages-0ea5e9?style=for-the-badge" alt="Launch Tiny Civilization Live Demo"></a>
+  <strong><a href="https://linyeanshu.github.io/tiny-civilization/">Play in your browser</a></strong> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.0.0">Windows v1.0.0</a>
 </p>
 
-> **Try it instantly in your browser (zero install):** [https://linyeanshu.github.io/tiny-civilization/](https://linyeanshu.github.io/tiny-civilization/)
+Six villagers share a well, two houses and a field. **Would you build a granary or a market first?** In this voxel sandbox, villagers grow food and build on their own. You can watch, intervene, or take their civilization into orbit.
 
+<p align="center">
+  <img src="assets/readme/karoven-year-1.webp" width="49%" alt="Karoven in year 1 with two homes and a storehouse around the village well">
+  <img src="assets/readme/karoven-year-3.webp" width="49%" alt="The same view in year 3 with more houses, a granary beside the field and a stone wall">
+</p>
 
-**Give the world a seed. Watch villages turn into history.**
-Villagers gather, farm and build on a procedural voxel continent. Settlements form nations; trade and war enter the chronicle.
-Watch quietly, or change the weather, plant a forest or found a settlement.
+*Karoven in years 1 and 3, photographed in-game with `P`. The seed sets the starting point. Your town may grow differently.*
 
-## Download for Windows
+## Two years in Karoven
 
-**[Download the portable Windows x64 build (ZIP)](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.0.0/tiny-civilization-windows-x64.zip)** · [Release notes](https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.0.0)
+1. [Open the `first-orbit` seed](https://linyeanshu.github.io/tiny-civilization/?seed=first-orbit). Press `Space` to pause, then select **Karoven** under **Tools & settlements**. Save to a manual slot if you want to try both choices.
+2. Under **Civic projects**, spend 30 wood and 10 stone on a **granary** to cut food consumption by 12% once built. A **market** costs 35 wood and 10 stone and opens trade.
+3. Advance one year at a time with **+1y**. After two years, look for new buildings around the well and check the **World Chronicle** for trade, disasters and wars. Reload your slot to try the other choice.
 
-Extract the entire ZIP, open the `Tiny Civilization` folder, and double-click `Tiny Civilization.exe`. When the world is ready, you can watch the first settlement. Keep the folder together when moving the game.
-This download is Windows v1.0.0. The interstellar modes run from the current source.
+**Ready to launch?** Under **Game modes**, choose **Use this ground world for the campaign** to copy it into **Rise to orbit**. Open **Orbital program** after two full years. Once a settlement has reached 12 people and the world has a completed quarry, market or granary, choose **Launch into orbit**. The largest settlement lends its name to your homeworld. You can export the prelaunch snapshot from **Saves**.
 
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="Tiny Civilization for Windows showing a voxel settlement, the world chronicle, time controls and a minimap">
+## A 23-year crossing
 
-<details>
-<summary>View the browser layouts (desktop and narrow)</summary>
+[Start in the interstellar sandbox](https://linyeanshu.github.io/tiny-civilization/?mode=space&seed=first-orbit) to skip the ground years. Find **Lacuna** in the star atlas, select **Lacuna I** and open **Mission planning**. Leave **Hearth I** as the launch world and choose **Settle**.
 
-<img src="assets/readme/current-desktop.png" width="100%" alt="Desktop browser layout showing a coastal voxel settlement, world information, time controls and a minimap">
+In a fresh game, the signal takes about 3.85 years and the ship spends another 19.24 years in flight. Advance **+5 yr**, then **+20 yr**. Check the **Chronicle** to see who settled the ocean world first. There are 192 star systems to explore and 90 research projects, including adaptations for six planetary environments.
 
-<img src="assets/readme/current-mobile.png" width="390" alt="Narrow civilization layout: the settlement stays central, tools collapse at the top and time controls wrap at the bottom">
+## Ground controls and saves
 
-Captured during the November 6, 2026 desktop Chromium review with SwiftShader CPU WebGL rendering. Physical phone hardware was not tested.
+| Action | Controls |
+| --- | --- |
+| Pan, orbit, zoom | Left-drag or `WASD`, middle-drag, scroll |
+| Pause, change speed, jump ahead | `Space`, `1`–`5` (1×–256×), +1 / +10 / +100 years |
+| Map, hide interface, save a PNG | `M`, `H`, `P` |
+| Change weather or grant food | **Tools & settlements** → **Weather** or **Blessings** |
 
-</details>
+In development builds with **Lite**, press `L` to cap 3D resolution and disable dynamic shadows while keeping simulation speed unchanged. `F3` shows frame rate. Select a settlement marked **Low food** to grant 200 food directly.
 
-## How the world develops
+Each mode has an autosave and three manual slots in your browser's IndexedDB. The game autosaves every three minutes and when the tab is hidden. A seed link recreates the starting world or resumes a matching save. **Export JSON** to move your history to another browser or computer.
 
-- **Seeded terrain.** The logical world spans 10,000 × 10,000 blocks and generates in chunks. A seed reproduces its initial terrain.
-- **Settlements have needs.** Residents gather and farm; settlements expand around food, housing, storage and other demands.
-- **Distance changes simulation detail.** Nearby villagers run individual behaviors; remote settlements use aggregate simulation over the same population and resource state.
-- **The environment has consequences.** Seasons, weather, floods, wildfires and disease affect the evolving world.
-- **History is traceable.** Nations, trade routes, wars and conquest appear on the full map and in a filterable chronicle.
+## Run locally
 
-There are no victory conditions or quests. Time controls and god tools let you compare long-term changes and return to ordinary observation anytime.
-
-## The interstellar age
-
-Open **Game modes** in the world header. **Interstellar sandbox** starts on the star atlas with a spacefaring homeworld. **Rise to orbit** begins on the ground. After two years, a peak population of 12 in one settlement and a completed quarry, market or granary, the campaign can launch. **Use this ground world for the campaign** copies your existing world. Launching preserves its final ground state as an exportable archive.
-
-- Explore 192 seeded star systems. Inspect orbits, stellar forecasts and planetary resources, then send survey, settlement, trade, truce or military missions from a controlled world.
-- Each inhabited planet has a resident civilization. Its allegiance can change, and competitors expand and retaliate. Key worlds update annually and distant civilizations update in batches of eight years.
-- Four technological ages and six environment-specific paths contain 90 projects. Planetary terrain and climate determine which adaptations are available.
-- Signals travel at light speed and interstellar ships travel below it. Local transfers use orbital windows. The simulation models two-body orbits and average stellar flux. Some aging stars follow accelerated scenario timetables so their expansion and collapse can affect a campaign.
-
-## Run the browser version from source
-
-Requires Node.js 22+, npm and a modern desktop browser. Ground mode needs WebGL 2. The interstellar sandbox runs in Canvas 2D.
+Use Node.js 22+, npm and a desktop browser. Ground play needs WebGL 2. The interstellar sandbox uses Canvas 2D.
 
 ```bash
 git clone https://github.com/LINYEANSHU/tiny-civilization.git
@@ -65,78 +53,25 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:8138` and wait for world generation.
-Choose a settlement under “Tools & settlements”, or open the map to jump elsewhere.
+Open [Karoven](http://127.0.0.1:8138/?seed=first-orbit), [Rise to orbit](http://127.0.0.1:8138/?mode=campaign) or the [star atlas](http://127.0.0.1:8138/?mode=space&seed=first-orbit). If PowerShell blocks npm scripts, use `npm.cmd`.
 
-```text
-http://127.0.0.1:8138/?seed=my-world
-```
+**[Download Windows x64 v1.0.0 (ZIP)](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.0.0/tiny-civilization-windows-x64.zip)** for the older ground-only edition. Extract the entire folder and run `Tiny Civilization.exe`. Keep the files together. Saves default to `%APPDATA%\Entertainment Desktop\tiny-civilization`. Use the current source for interstellar play.
 
-The URL's `seed` sets the initial world. Generated seeds are written back to the URL so reloading can find the matching autosave.
-Use `?mode=space&seed=my-world` to open the sandbox or `?mode=campaign` to start or continue Rise to orbit.
+<details>
+<summary>Tests, builds and source guide</summary>
 
 ```bash
-npm run build       # output: dist/
-npm run preview     # preview the production build
-```
-
-If Windows PowerShell blocks npm scripts, use `npm.cmd` for the same commands.
-
-## Observe and intervene
-
-| Action | Input |
-| --- | --- |
-| Pan / orbit / zoom | Left-drag or WASD / middle-drag / scroll |
-| Inspect a resident or settlement | Click a villager, building or ground |
-| Pause / change speed | `Space` / bottom 1×–256× buttons |
-| Long-term evolution | +1, +10 and +100 year buttons |
-| Full map / close panels | `M` / `Escape` |
-| Chronicle / saves | Corresponding bottom buttons |
-| Weather, disasters, food gifts | God tools under “Tools & settlements” |
-| Performance details | `F3` |
-
-Use sunlight lock during accelerated simulation to reduce day/night flicker. The language button switches Chinese and English.
-
-## Save, export and restore
-
-Select a settlement and open Civic Projects to put a granary or market first in its queue using the settlement's own materials.
-
-IndexedDB autosaves every 3 minutes and when the page is hidden. It also provides 3 manual slots.
-The bottom save panel supports saving, loading, deleting and JSON export/import.
-Saves include the seed, clock, settlements, nations, voxel-edit journal, history and camera state.
-Each mode has its own autosave and manual slots. Interstellar progress includes research, resident civilizations and missions in transit, and autosaves after major commands and time jumps. Older v2/v3 ground saves still load and import.
-
-Opening the game resumes the autosave, including the pause state and speed. A shared seed URL preserves the autosave of another world. Loading a manual slot from Save Manager resumes autosaving from that world.
-A seed preserves the initial world. An evolved world also needs its save. The Windows app stores data in `%APPDATA%\Entertainment Desktop\tiny-civilization` by default.
-
-## Verification and limits
-
-Re-run on November 6, 2026:
-
-```bash
-node _verify_optim.mjs check
+node --test test/*.test.js
 npm run build
+npm run preview
 ```
 
-- Every `src/**/*.js` file passed `node --check`; the production build passed.
-- The existing CPU behavior verifier matched baseline **`92fb878f`**, covering terrain, noise, claims, blocks and mesh-clipping equivalence.
-- The same-day browser review covered desktop/narrow layouts, settlement selection, Chronicle, manual slots, map, language switching and seed persistence on reload.
-- The game uses Three.js / WebGL 2. The Windows app renders on the CPU with SwiftShader. The web version follows the browser's rendering settings.
-- Run `node --test test/world-progress.test.js` to check hourly simulation, civic projects, and save compatibility.
-- Run `node --test test/interstellar.test.js` to check the atlas, stellar evolution, signal delay, colonization, conquest, research dependencies and campaign migration.
+Vite writes to `dist/`. On Windows x64 with Node.js 24, `node desktop/build.cjs` builds the portable app in `desktop/dist/`.
 
-## Development entry points
+[Terrain](src/world/) · [Ground simulation](src/sim/) · [Interstellar simulation](src/space/) · [Saves](src/save.js) · [Design notes in Chinese](DESIGN.md) · [CI](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
 
-On Windows x64 with Node.js 24, run `node desktop/build.cjs` to produce the desktop package in `desktop/dist/`. [Desktop build script](desktop/build.cjs)
+</details>
 
-`src/world/` handles terrain, chunks and Worker meshing. `src/sim/` handles ground residents, settlements, nations and time. `src/space/` handles the atlas and interstellar simulation and interface. `src/save.js` handles persistence.
-See [DESIGN.md](DESIGN.md) for the design notes (Chinese).
+## License and credits
 
-## Contributors
-
-[LINYEANSHU](https://github.com/LINYEANSHU)
-
-## License and sources
-
-[MIT](LICENSE) © 2026 LINYEANSHU. Runtime rendering uses [Three.js](https://threejs.org/); development and builds use [Vite](https://vite.dev/).
-Terrain, meshing and textures continue the author's WorldForge work. Chunked voxel world management draws inspiration from [Minecraft](https://www.minecraft.net/).
+[MIT](LICENSE) © 2026 [LINYEANSHU](https://github.com/LINYEANSHU). Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). The terrain, meshing and textures build on the author's WorldForge work. [Minecraft](https://www.minecraft.net/) inspired the chunk-based world management.

@@ -275,16 +275,6 @@ export class AgentManager {
         a.phase += dt * 7;
         if (a.workT <= 0) {
           s.harvestFarm(ripe, 1.0, ctx);
-          const edits = [];
-          const midZ = ripe.z0 + (ripe.dp >> 1);
-          for (let x = ripe.x0 + 1; x <= ripe.x0 + ripe.wd - 2; x++) {
-            for (let z = ripe.z0 + 1; z <= ripe.z0 + ripe.dp - 2; z++) {
-              if (z === midZ) continue;
-              edits.push([x, ripe.g + 1, z, B.WHEAT, 1]);
-              edits.push([x, ripe.g + 1, z, B.WHEAT_YOUNG, 0]);
-            }
-          }
-          ctx.cm.applyPlantEdits(edits, { journal: false });
           a.workSite = null;
         }
       }

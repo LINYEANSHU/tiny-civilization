@@ -41,7 +41,7 @@ export class ChunkManager {
 
     this.loaded = new Map();    // key -> {cx, cz, group, meshS, meshW, hmap, wmap, state}
     this.heightCache = new Map(); // key -> {hmap, wmap}  （卸载后仍保留，供模拟）
-    this._queued = new Set();
+    this._nextOffset = 0;
     this._genRids = new Set();   // 未完成的 gen 请求（占用加载配额）
     this._setRids = new Set();   // 未完成的 set 请求（不占配额）
     this._lastSweep = 0;
@@ -71,20 +71,17 @@ export class ChunkManager {
     }
     if (m.t === 'chunk') {
       this._genRids.delete(m.rid);
-      this._setRids.delete(m.rid);
       this._applyMesh(m);
-      const p = this._pending.get(m.rid);
-      if (p) { this._pending.delete(m.rid); p(); }
     } else if (m.t === 'set-done') {
       const wasGen = this._genRids.delete(m.rid);
-      const wasSet = this._setRids.delete(m.rid);
+      this._setRids.delete(m.rid);
       if (m.error) {
         (window.__workerErrs = window.__workerErrs || []).push(m.error.slice(0, 300));
         if (wasGen) {
           // 生成失败的区块：丢弃占位，允许视野更新重试
           // （Map 迭代中删除当前元素是安全的，无需复制数组）
           for (const [key, rec] of this.loaded) {
-            if (rec.state === 'loading') this._unload(key, rec);
+            if (rec.rid === m.rid) this._unload(key, rec);
           }
         }
       }
@@ -103,11 +100,11 @@ export class ChunkManager {
 
   _applyMesh(m) {
     const key = ckey(m.cx, m.cz);
-    let rec = this.loaded.get(key);
-    if (!rec) {
-      // 区块可能在网格返回前被卸载 → 丢弃
-      return;
-    }
+    const rec = this.loaded.get(key);
+    // 同一位置可能已经卸载、重新入队，旧结果不能覆盖新一轮加载。
+    if (!rec || (m.rid !== undefined && m.rid !== rec.rid)) return;
+    const firstMesh = rec.state === 'loading';
+    if (firstMesh && m.rid === undefined) return;
     // 高度缓存
     this.heightCache.set(key, { hmap: m.hmap, wmap: m.wmap });
     if (this.heightCache.size > 30000) {
@@ -151,6 +148,7 @@ export class ChunkManager {
         rec.meshW.geometry = gw;
       } else {
         const mesh = new THREE.Mesh(gw, this.waterMat);
+        mesh.position.copy(rec.meshS.position);
         mesh.receiveShadow = true;
         mesh.renderOrder = 1;
         rec.group.add(mesh);
@@ -162,28 +160,29 @@ export class ChunkManager {
       rec.meshW = null;
     }
     rec.state = 'ready';
-    this._queued.delete(ckey(m.cx, m.cz));
-    if (this.onChunkReady) this.onChunkReady(m.cx, m.cz);
+    // 作物同步本身可能触发重网格，只在首次加载时恢复作物。
+    if (firstMesh) this.onChunkReady?.(m.cx, m.cz);
   }
 
   // ---------- 视野更新 ----------
   update(camX, camZ) {
     const ccx = Math.floor(camX / CHUNK), ccz = Math.floor(camZ / CHUNK);
 
-    // 入队缺失（预计算环序，近处优先，零分配）
-    if (this._genRids.size < this.maxInflight) {
-      for (const o of VIEW_RING) {
-        if (this._genRids.size >= this.maxInflight) break;
-        const cx = ccx + o.dx, cz = ccz + o.dz;
-        if (cx < -313 || cx > 313 || cz < -313 || cz > 313) continue;
-        const key = ckey(cx, cz);
-        if (this.loaded.has(key) || this._queued.has(key)) continue;
-        this._queued.add(key);
-        const rec = { cx, cz, group: new THREE.Group(), meshS: null, meshW: null, state: 'loading' };
-        this.loaded.set(key, rec);
-        this.group.add(rec.group);
-        this._requestGen(cx, cz);
-      }
+    // 视点留在同一区块时，从上次的队列位置继续，无需每帧重扫整圈。
+    if (this._viewX !== ccx || this._viewZ !== ccz) {
+      this._viewX = ccx; this._viewZ = ccz;
+      this._nextOffset = 0;
+    }
+    while (this._nextOffset < VIEW_RING.length && this._genRids.size < this.maxInflight) {
+      const o = VIEW_RING[this._nextOffset++];
+      const cx = ccx + o.dx, cz = ccz + o.dz;
+      if (cx < -313 || cx > 313 || cz < -313 || cz > 313) continue;
+      const key = ckey(cx, cz);
+      if (this.loaded.has(key)) continue;
+      const rec = { cx, cz, group: new THREE.Group(), meshS: null, meshW: null, state: 'loading' };
+      this.loaded.set(key, rec);
+      this.group.add(rec.group);
+      rec.rid = this._requestGen(cx, cz);
     }
 
     // 卸载远处（降频检查：每 500ms 一次）
@@ -203,12 +202,11 @@ export class ChunkManager {
 
   _requestGen(cx, cz) {
     const rid = this._rid++;
-    const pending = new Promise((res) => this._pending.set(rid, res));
     this._genRids.add(rid);
     const { blocks, plants } = this._editsFor(cx, cz);
     const border = this._borderEditsFor(cx, cz);
     this._post({ t: 'gen', cx, cz, rid, blockEdits: blocks, plantEdits: plants, borderEdits: border });
-    return pending;
+    return rid;
   }
 
   _unload(key, rec) {
@@ -216,7 +214,7 @@ export class ChunkManager {
     if (rec.meshW) { rec.meshW.geometry.dispose(); rec.meshW = null; }
     this.group.remove(rec.group);
     this.loaded.delete(key);
-    this._queued.delete(key);   // 允许将来再次进入视野时重新加载
+    this._nextOffset = 0;   // 领地更新或生成失败后，原地也要允许重试。
     this._post({ t: 'drop', cx: rec.cx, cz: rec.cz });
   }
 

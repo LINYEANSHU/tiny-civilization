@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="196" viewBox="0 0 1200 196" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny Civilization</title>
+  <desc id="desc">A flight path curves from a block-built farmstead to the ocean world Lacuna I.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".25">
+      <stop stop-color="#1d382b"/>
+      <stop offset=".5" stop-color="#13271f"/>
+      <stop offset="1" stop-color="#0e2025"/>
+    </linearGradient>
+    <clipPath id="ocean"><circle cx="1090" cy="95" r="59"/></clipPath>
+    <path id="star" d="M-6-1h5v-5h2v5h5v2H1v5h-2V1h-5Z"/>
+    <g id="tree">
+      <path fill="#805330" d="M-4 0v-20h8V0L0 2Z"/>
+      <path fill="#488348" d="M-14-30 0-23v16l-14-7Z"/>
+      <path fill="#316944" d="M0-23l14-7v16L0-7Z"/>
+      <path fill="#9bc96a" d="M-14-30 0-37l14 7L0-23Z"/>
+    </g>
+    <!-- Five-by-seven letterforms share the same square grid as the terrain. -->
+    <path id="a" fill-rule="evenodd" d="M0 7V1h1V0h3v1h1v6H4V4H1v3ZM1 1v2h3V1Z"/>
+    <path id="c" d="M1 0h3v1h1v1H4V1H1v5h3V5h1v1H4v1H1V6H0V1h1Z"/>
+    <path id="i" d="M0 0h3v1H2v5h1v1H0V6h1V1H0Z"/>
+    <path id="l" d="M0 0h1v6h4v1H0Z"/>
+    <path id="n" d="M0 0h1v1h1v1h1v1h1V0h1v7H4V5H3V4H2V3H1v4H0Z"/>
+    <path id="o" fill-rule="evenodd" d="M1 0h3v1h1v5H4v1H1V6H0V1h1ZM1 1v5h3V1Z"/>
+    <path id="t" d="M0 0h5v1H3v6H2V1H0Z"/>
+    <path id="v" d="M0 0h1v5h1v1h1V5h1V0h1v5H4v1H3v1H2V6H1V5H0Z"/>
+    <path id="y" d="M0 0h1v2h1v1h1V2h1V0h1v2H4v1H3v4H2V3H1V2H0Z"/>
+    <path id="z" d="M0 0h5v2H4v1H3v1H2v1H1v1h4v1H0V5h1V4h1V3h1V2h1V1H0Z"/>
+    <g id="tiny">
+      <use xlink:href="#t"/><use xlink:href="#i" x="6"/><use xlink:href="#n" x="10"/><use xlink:href="#y" x="16"/>
+    </g>
+    <g id="civilization">
+      <use xlink:href="#c"/><use xlink:href="#i" x="6"/><use xlink:href="#v" x="10"/>
+      <use xlink:href="#i" x="16"/><use xlink:href="#l" x="20"/><use xlink:href="#i" x="26"/>
+      <use xlink:href="#z" x="30"/><use xlink:href="#a" x="36"/><use xlink:href="#t" x="42"/>
+      <use xlink:href="#i" x="48"/><use xlink:href="#o" x="52"/><use xlink:href="#n" x="58"/>
+    </g>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0h1200v196H0z"/>
+  <g fill="#bdcfb4" opacity=".75">
+    <path d="M30 68h3v3h-3zM66 28h2v2h-2zM210 133h3v3h-3zM295 33h3v3h-3zM382 160h2v2h-2zM425 31h2v2h-2zM485 142h2v2h-2zM617 28h3v3h-3zM693 159h3v3h-3zM738 35h2v2h-2zM806 156h2v2h-2zM934 26h3v3h-3zM999 121h3v3h-3zM1149 29h3v3h-3zM1170 168h2v2h-2z"/>
+    <use xlink:href="#star" x="202" y="44"/><use xlink:href="#star" x="538" y="36"/>
+    <use xlink:href="#star" x="873" y="139"/><use xlink:href="#star" x="994" y="43"/>
+  </g>
+  <g fill="none" stroke="#46705c" opacity=".5">
+    <circle cx="1090" cy="95" r="82"/><circle cx="1090" cy="95" r="118"/>
+    <circle cx="1090" cy="95" r="168"/>
+  </g>
+  <path d="M160 119Q648 211 1054 115" fill="none" stroke="#e7bf76" stroke-width="2" stroke-dasharray="5 9"/>
+  <g id="village">
+    <path fill="#734a34" d="M20 110l88 44v22l-88-44Z"/>
+    <path fill="#513b30" d="M108 154l88-44v22l-88 44Z"/>
+    <path fill="#83b95d" d="M20 110l88-44 88 44-88 44Z"/>
+    <path fill="#629547" d="M20 110l88 44v6l-88-44Z"/>
+    <path fill="#436e3e" d="M108 154l88-44v6l-88 44Z"/>
+    <path fill="#a9c76b" d="M20 110l22-11 22 11-22 11ZM108 132l22-11 22 11-22 11Z"/>
+    <use xlink:href="#tree" x="69" y="94"/><use xlink:href="#tree" x="48" y="109"/>
+    <use xlink:href="#tree" x="158" y="101"/>
+    <path fill="#c28e58" d="M79 78l32 16v26l-32-16Z"/>
+    <path fill="#915a37" d="M111 94l32-16v26l-32 16Z"/>
+    <path fill="#5f3e2d" d="M118 117v-19l9-4v18Z"/>
+    <path fill="#ffe398" d="M87 92l10 5v9l-10-5Zm46 0 5-3v8l-5 3Z"/>
+    <path fill="#673e2e" d="M73 73l38 19v6L73 79ZM111 92l38-19v6l-38 19Z"/>
+    <path fill="#f5b95d" d="M73 73l38-19 38 19-38 19Z"/>
+    <path fill="#b86a39" d="M82 64l29 14v9L82 73Z"/>
+    <path fill="#98502e" d="M111 78l29-14v9l-29 14Z"/>
+    <path fill="#f6c578" d="M82 64l29-14 29 14-29 14Z"/>
+    <path fill="#a35b34" d="M93 54l18 9v9l-18-9Z"/>
+    <path fill="#804830" d="M111 63l18-9v9l-18 9Z"/>
+    <path fill="#ffd98c" d="M93 54l18-9 18 9-18 9Z"/>
+    <path fill="#8d643d" d="M62 120l22-11 32 16-22 11Z"/>
+    <path stroke="#f3c55f" stroke-width="4" d="M67 119l18-9m-11 13 18-9m-11 13 18-9m-11 13 18-9m-11 13 18-9"/>
+    <path fill="#f2cd8e" d="M115 122l13-6 13 6-13 7Zm13 7 13-7 14 7-14 6Z"/>
+  </g>
+  <g id="wordmark" transform="translate(226 63) scale(8.5)" shape-rendering="crispEdges">
+    <use xlink:href="#tiny" fill="#f3c477"/>
+    <use xlink:href="#civilization" x="25" fill="#f4eedc"/>
+  </g>
+  <g id="ship" transform="translate(609 161) rotate(-2)">
+    <path fill="#edac5e" d="M-31-2h18v4h-18zm10-4h10v3h-10zm0 9h10v3h-10Z"/>
+    <path fill="#acced1" d="M-13-5h23l8 5-8 5h-23Z"/>
+    <path fill="#f4eedc" d="M-13-5h23l8 5h-31Z"/>
+    <path fill="#e48d5d" d="M-14-4v-6h6l8 6zm0 8v6h6l8-6Z"/>
+    <path fill="#31545b" d="M4-2h4v4H4Z"/>
+  </g>
+  <g id="lacuna">
+    <circle cx="1090" cy="95" r="59" fill="#4286a6"/>
+    <g clip-path="url(#ocean)">
+      <path fill="#6abac9" d="M1028 38h96v23h-24v12h-33v7h-20v9h-19ZM1031 109h19V99h27v7h15v11h-20v9h-27v9h-14Z"/>
+      <path fill="#d6eddb" d="M1040 58h20v-6h17v7h12v5h-49ZM1071 83h26v-6h17v7h13v5h-56ZM1036 105h16v-6h10v11h-26Zm47 22h21v-6h10v12h-31Z"/>
+      <path fill="#1f495f" opacity=".63" d="M1107 33a62 62 0 0 1-55 108l7 20h106V31Z"/>
+    </g>
+    <path d="M1033 95c-54 47 27 43 110-1 58-31 49-49-12-39" fill="none" stroke="#e7bf76" stroke-width="2"/>
+    <path fill="#e7bf76" d="M1149 83h9v9h-9Z"/>
+  </g>
+</svg>

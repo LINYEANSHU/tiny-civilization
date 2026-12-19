@@ -62,7 +62,9 @@ document.title = `Tiny Civilization · ${seedStr}`;
 const canvas = $('scene');
 const atlasTex = buildAtlas('tiny-civ-v1');
 const waterTex = buildWaterTexture('tc-water-v1');
-const scene3d = new Scene3D(canvas, atlasTex, waterTex);
+let lite = false;
+try { lite = localStorage.getItem('tc-lite') === '1'; } catch { /* 浏览器未开放本地存储 */ }
+const scene3d = new Scene3D(canvas, atlasTex, waterTex, lite);
 const cm = new ChunkManager(scene3d.scene, scene3d.solidMat, scene3d.waterMat, seedStr);
 
 const characters = new Characters(scene3d.scene);
@@ -183,14 +185,18 @@ function layoutPanels() {
   const wi = $('worldInfo'), tp = $('toolPanel');
   if (wi && tp) tp.style.top = `${Math.round(wi.getBoundingClientRect().bottom + 10)}px`;
   const pf = $('perfPanel'), ip = $('infoPanel');
-  if (pf && ip && !ip.classList.contains('hidden')) {
-    ip.style.top = `${Math.round(pf.getBoundingClientRect().bottom + 10)}px`;
+  if (pf && ip) {
+    const top = Math.round(pf.getBoundingClientRect().bottom + 10);
+    const mapTop = $('mapWrap').getBoundingClientRect().top;
+    ip.style.top = `${top}px`;
+    ip.style.maxHeight = mapTop ? `${Math.max(120, mapTop - top - 10)}px` : '';
   }
 }
 window.addEventListener('resize', layoutPanels);
 const panelObserver = new ResizeObserver(layoutPanels);
 panelObserver.observe($('worldInfo'));
 panelObserver.observe($('perfPanel'));
+panelObserver.observe($('mapWrap'));
 $('toolPanel').addEventListener('toggle', layoutPanels);
 
 // ---------- 语言切换 & 桌面默认展开工具栏 ----------
@@ -198,6 +204,18 @@ applyStatic();
 if (window.innerWidth > 900) $('toolPanel').open = true;
 $('langLabel').textContent = getLang() === 'zh' ? 'EN' : '中';
 $('btnLang').addEventListener('click', () => toggleLang());
+const btnLite = $('btnLite');
+function syncLiteUi() {
+  btnLite.classList.toggle('active', scene3d.lite);
+  btnLite.setAttribute('aria-pressed', String(scene3d.lite));
+}
+syncLiteUi();
+btnLite.addEventListener('click', () => {
+  scene3d.setLite(!scene3d.lite);
+  try { localStorage.setItem('tc-lite', scene3d.lite ? '1' : '0'); } catch { /* 仍可在本次游戏中切换 */ }
+  syncLiteUi();
+  toast(t(scene3d.lite ? 'toast.liteOn' : 'toast.liteOff'));
+});
 
 // 首次用户交互时懒激活 WebAudio
 const _unlockAudio = () => sfx.unlock();
@@ -352,7 +370,7 @@ setInterval(() => {
   if (!sim) return;
   updateHUD();
   refreshSettleList();
-  refreshCivicProjects();
+  refreshSelectedSettlement();
   refreshSelectedAgentStats();
   if (!$('historyPanel').classList.contains('hidden') && historyTab === 'nations') refreshNations();
 }, 400);
@@ -439,24 +457,46 @@ function refreshSettleList() {
       });
       el.appendChild(row);
     }
-  } else {
-    // 直接迭代 HTMLCollection（原实现 [...展开] 每次复制整个子元素数组）
-    let i = 0;
-    for (const row of el.children) {
-      const s = sim.settlements[i++];
-      if (!s) break;
-      const population = t('settle.popUnit', { n: Math.round(s.pop) });
-      if (row.children[2].textContent !== population) row.children[2].textContent = population;
-    }
+  }
+  let i = 0;
+  for (const row of el.children) {
+    const s = sim.settlements[i++];
+    row.classList.toggle('low-food', s.lowFood);
+    row.classList.toggle('current', selected?.type === 'settle' && selected.id === s.id);
+    const population = (s.lowFood ? t('settle.shortage') + '\n' : '') + t('settle.popUnit', { n: Math.round(s.pop) });
+    if (row.children[2].textContent !== population) row.children[2].textContent = population;
   }
 }
 
 // ---------- 选择 ----------
 function selectSettle(id) {
-  setFollowAgent(null, false);
-  selected = { type: 'settle', id };
   const s = sim.settleById(id);
   if (!s) return;
+  setFollowAgent(null, false);
+  selected = { type: 'settle', id };
+  $('infoBody').innerHTML = `
+    <h3>${escapeHtml(s.name)}</h3>
+    <button type="button" id="foodRelief" class="tbtn hidden">${t('settle.relief')}</button>
+    <div id="settleStats"></div>
+    <h4>${t('project.title')}</h4><div id="civicProjects"></div>`;
+  $('foodRelief').addEventListener('click', () => {
+    if (jumping || !executePowerAt('b-food', s.x, s.z)) return;
+    refreshSelectedSettlement();
+    refreshSettleList();
+    refreshHistory();
+    checkpoint(false);
+  });
+  $('infoPanel').classList.remove('hidden');
+  refreshSelectedSettlement();
+  refreshSettleList();
+}
+
+function refreshSelectedSettlement() {
+  if (selected?.type !== 'settle' || $('infoPanel').classList.contains('hidden')) return;
+  const s = sim.settleById(selected.id);
+  if (!s) return;
+  $('foodRelief').classList.toggle('hidden', !s.lowFood);
+  $('foodRelief').disabled = jumping;
   const nat = sim.nations.get(s.nationId);
   const rows = [
     ['row.pop', t('row.popVal', { a: Math.round(s.pop), b: s.houseCap })],
@@ -481,28 +521,28 @@ function selectSettle(id) {
   if (s.wallsBuilt) builds.push(t('build.walls'));
   if (s.watchtowers.length) builds.push(`${t('build.watchtower')}×${s.watchtowers.length}`);
   const q = s.buildQueue[0];
-  const fx = q ? `<div class="row"><span>${t('panel.building')}</span><b>${escapeHtml(t(`build.${q.type}`))} ${Math.round(q.progress / q.need * 100)}%</b></div>` : '';
+  const progress = q ? Math.round(q.progress / q.need * 100) : 0;
+  const fx = q ? `<div class="row"><span>${t('panel.building')}</span><b>${escapeHtml(t(`build.${q.type}`))} ${progress}%</b></div>
+    <progress max="100" value="${progress}" aria-label="${t('panel.building')}"></progress>` : '';
   const KNOWN_EFFECTS = { drought: 1, flood: 1, blizzard: 1, plague: 1 };
   const effects = s.effects.length ? `<div class="note">${escapeHtml(t('panel.effects', { list: s.effects.map(e => KNOWN_EFFECTS[e.kind] ? t(`effect.${e.kind}`) : e.kind).join(getLang() === 'zh' ? '、' : ', ') }))}</div>` : '';
   const cultureKey = ({ wood: 'culture.wood', stone: 'culture.stone', adobe: 'culture.adobe', nordic: 'culture.nordic' })[s.cultureKey];
   const cultureLabel = cultureKey ? t('tag.culture', { v: t(cultureKey) }) : '';
-  $('infoBody').innerHTML = `
-    <h3>${escapeHtml(s.name)}</h3>
+  const markup = `
     <span class="tag">${t(`tag.${Math.min(3, s.devLevel)}`)} · ${t('tag.founded', { y: s.foundedDay <= 48 ? 1 : Math.floor((s.foundedDay - 1) / 48) + 1 })} · ${cultureLabel}</span>
     ${rows.map(r => `<div class="row"><span>${t(r[0])}</span><b>${escapeHtml(r[1])}</b></div>`).join('')}
     ${fx}
     <h4>${t('panel.builds')}</h4><div class="note">${builds.join(' · ') || t('panel.none')}</div>
-    ${effects}
-    <h4>${t('project.title')}</h4><div id="civicProjects"></div>`;
-  $('infoPanel').classList.remove('hidden');
-  refreshCivicProjects();
+    ${effects}`;
+  if (selected.markup !== markup) {
+    $('settleStats').innerHTML = markup;
+    selected.markup = markup;
+  }
+  refreshCivicProjects(s);
 }
 
-function refreshCivicProjects() {
-  if (selected?.type !== 'settle' || $('infoPanel').classList.contains('hidden')) return;
+function refreshCivicProjects(settlement) {
   const container = $('civicProjects');
-  const settlement = sim.settleById(selected.id);
-  if (!container || !settlement) return;
   const id = settlement.id;
   for (const project of settlement.civicProjects()) {
     let button = container.querySelector(`[data-project="${project.type}"]`);
@@ -520,8 +560,7 @@ function refreshCivicProjects() {
         const result = sim.sponsorProject(id, project.type);
         toast(result.msg);
         if (result.ok) {
-          selectSettle(id);
-          $('civicProjects').querySelector(`[data-project="${project.type}"]`)?.focus();
+          refreshSelectedSettlement();
           checkpoint(false);
         }
       });
@@ -1019,6 +1058,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleBigMap();
   if (e.code === 'KeyH') toggleHudHidden();
   if (e.code === 'KeyP') takeSnapshot();
+  if (e.code === 'KeyL') btnLite.click();
 });
 
 // ---------- 上帝工具 & 点击施法 ----------

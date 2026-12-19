@@ -42,6 +42,8 @@ export function matClassOf(id) {
 // AO 亮度表（emitSolidFace 复用的 scratch，单线程顺序调用无重入）
 const _ao = [0, 0, 0, 0];
 const br8 = (v) => Math.min(255, (v * 255) | 0);
+const STRIDE = CHUNK + 2;
+const _firstGap = new Uint8Array(STRIDE * STRIDE);
 
 // getBlock(wx, y, wz) → 方块 id；plants: [{lx,lz,y,id}]
 // yTop: 扫描高度上限（可选，默认 96=SY）。调用方可传入「区块内最高非空方块 +1」，
@@ -53,11 +55,23 @@ export function meshChunk(getBlock, x0, z0, plants, seedHash, yTop = 96) {
 
   const occl = (x, y, z) => isOccluder(getBlock(x, y, z));
 
+  // 每列从底部向上找第一个不遮挡的方块。比它和四邻都低的实心层
+  // 没有可见侧面，只需保留本列顶面下的一格。地下开洞、玻璃和水仍会参与网格生成。
+  for (let lx = -1; lx <= CHUNK; lx++) {
+    for (let lz = -1; lz <= CHUNK; lz++) {
+      if ((lx === -1 || lx === CHUNK) && (lz === -1 || lz === CHUNK)) continue;
+      let y = 0;
+      while (y < yTop && occl(x0 + lx, y, z0 + lz)) y++;
+      _firstGap[(lx + 1) * STRIDE + lz + 1] = y;
+    }
+  }
   for (let lx = 0; lx < CHUNK; lx++) {
     const x = x0 + lx;
     for (let lz = 0; lz < CHUNK; lz++) {
       const z = z0 + lz;
-      for (let y = 0; y < yTop; y++) {
+      const i = (lx + 1) * STRIDE + lz + 1;
+      const start = Math.min(_firstGap[i] - 1, _firstGap[i - STRIDE], _firstGap[i + STRIDE], _firstGap[i - 1], _firstGap[i + 1]);
+      for (let y = Math.max(0, start); y < yTop; y++) {
         const b = getBlock(x, y, z);
         if (b === B.AIR) continue;
         if (b === B.WATER) { emitWater(getBlock, x0, z0, x, y, z, water); continue; }

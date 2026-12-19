@@ -3,9 +3,9 @@
 // 持有噪声实例与区块数据 LRU；负责地形填充、植被、编辑应用、网格构建、查询。
 // 不依赖 THREE，纯 TypedArray 输出（transferable 零拷贝）。
 // ============================================================
-import { TerrainGen, BIOME } from '../terrain.js';
+import { TerrainGen } from '../terrain.js';
 import { meshChunk, packMesh, packWater } from '../mesher.js';
-import { B, isCross, WOOD_IDS } from '../blocks.js';
+import { B, WOOD_IDS } from '../blocks.js';
 import { restoreClaims } from '../claims.js';
 import { SY, CHUNK } from '../../core/config.js';
 
@@ -15,12 +15,39 @@ const CAP = 1500;
 
 const ckey = (cx, cz) => (cx + 512) * 1024 + (cz + 512);
 
+// 相邻区块的坡度、植物和树冠会反复访问同一片整数列。
+// 固定大小缓存只存未编辑的原始采样。sampleSloped 会改写 scratch，不能直接返回缓存对象。
+class ChunkTerrain extends TerrainGen {
+  columns = new Array(64 * 64);
+
+  sample(x, z) {
+    if (!Number.isInteger(x) || !Number.isInteger(z)) return super.sample(x, z);
+    const index = (x & 63) * 64 + (z & 63);
+    const column = this.columns[index];
+    if (!column || column.x !== x || column.z !== z) {
+      const s = super.sample(x, z);
+      this.columns[index] = { x, z, h: s.h, temp: s.temp, moist: s.moist, riv: s.riv, biome: s.biome, tree: undefined };
+      return s;
+    }
+    const s = this._scratch;
+    s.h = column.h; s.temp = column.temp; s.moist = column.moist;
+    s.riv = column.riv; s.biome = column.biome; s.slope = 0;
+    return s;
+  }
+
+  stampTreeAt(blocks, x0, z0, x, z) {
+    const info = this.sample(x, z);
+    const column = this.columns[(x & 63) * 64 + (z & 63)];
+    const species = column.tree ??= this.treeAt(x, z, info);
+    if (species) this.stampTree(blocks, x0, z0, x, z, species, info);
+  }
+}
+
 // ---------- 区块构建 ----------
 function buildChunk(cx, cz, blockEdits, plantEdits, borderEdits) {
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
   const blocks = new Uint8Array(CHUNK * CHUNK * SY);
   const hmap = new Uint8Array(CHUNK * CHUNK);
-  const wmap = new Uint8Array(CHUNK * CHUNK);
 
   for (let lx = 0; lx < CHUNK; lx++) {
     for (let lz = 0; lz < CHUNK; lz++) {
@@ -28,23 +55,11 @@ function buildChunk(cx, cz, blockEdits, plantEdits, borderEdits) {
       hmap[lx * CHUNK + lz] = h;
     }
   }
-  // 水面高度
-  for (let i = 0; i < hmap.length; i++) {
-    const base = i * SY;
-    const h = hmap[i];
-    if (blocks[base + Math.min(h + 1, SY - 1)] === B.WATER) {
-      let top = h + 1;
-      while (top + 1 < SY && blocks[base + top + 1] === B.WATER) top++;
-      wmap[i] = top;
-    }
-  }
 
   // 树木（含边缘 3 格余量，跨区块树冠）
   for (let tx = x0 - 3; tx < x0 + CHUNK + 3; tx++) {
     for (let tz = z0 - 3; tz < z0 + CHUNK + 3; tz++) {
-      const info = terrain.sample(tx, tz);
-      const sp = terrain.treeAt(tx, tz, info);
-      if (sp) terrain.stampTree(blocks, x0, z0, tx, tz, sp, info);
+      terrain.stampTreeAt(blocks, x0, z0, tx, tz);
     }
   }
 
@@ -87,6 +102,7 @@ function buildChunk(cx, cz, blockEdits, plantEdits, borderEdits) {
 }
 
 function applyEdits(cx, cz, rec, blockEdits, plantEdits) {
+  let changed = false;
   if (blockEdits) {
     // blockEdits: 打包整数 idx(15bit) | id(6bit<<15)，兼容旧版二元数组
     for (const v of blockEdits) {
@@ -97,7 +113,10 @@ function applyEdits(cx, cz, rec, blockEdits, plantEdits) {
       const y = lidx - col * SY;
       const lx = (col / 16) | 0, lz = col % 16;
       if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= SY) continue;
-      rec.blocks[(lx * CHUNK + lz) * SY + y] = id;
+      if (rec.blocks[lidx] !== id) {
+        rec.blocks[lidx] = id;
+        changed = true;
+      }
     }
   }
   if (plantEdits) {
@@ -114,15 +133,20 @@ function applyEdits(cx, cz, rec, blockEdits, plantEdits) {
           if (p && p.y === y && p.id === pid) {
             rec.plantList[idx] = null;
             rec.plantIdx.delete(ci);
+            changed = true;
           }
         }
       } else {
-        const at = idx !== undefined && rec.plantList[idx] ? idx : plantAppend(rec);
+        const previous = rec.plantList[idx];
+        if (previous && previous.y === y && previous.id === pid) continue;
+        const at = previous ? idx : plantAppend(rec);
         rec.plantList[at] = { lx, lz, y, id: pid };
         rec.plantIdx.set(ci, at);
+        changed = true;
       }
     }
   }
+  return changed;
 }
 function plantAppend(rec) { rec.plantList.push(null); return rec.plantList.length - 1; }
 
@@ -139,13 +163,11 @@ function evict() {
 const _tmpCol = new Uint8Array(SY);
 function columnBlocks(wx, wz) {
   _tmpCol.fill(0);
-  const h = terrain.fillColumn(_tmpCol, 0, wx, wz);
+  terrain.fillColumn(_tmpCol, 0, wx, wz);
   // 该列受 ±3 范围内树木影响
   for (let tx = wx - 3; tx <= wx + 3; tx++) {
     for (let tz = wz - 3; tz <= wz + 3; tz++) {
-      const info = terrain.sample(tx, tz);
-      const sp = terrain.treeAt(tx, tz, info);
-      if (sp) terrain.stampTree(_tmpCol, wx, wz, tx, tz, sp, info);
+      terrain.stampTreeAt(_tmpCol, wx, wz, tx, tz);
     }
   }
   return _tmpCol;
@@ -169,7 +191,7 @@ function makeGetBlock(cx, cz, self, colCache) {
       if (nrec) {
         nrec.lastUse = frame;
         const lx = x - ncx * CHUNK, lz = z - ncz * CHUNK;
-        col = nrec.blocks.slice((lx * CHUNK + lz) * SY, (lx * CHUNK + lz) * SY + SY);
+        col = nrec.blocks.subarray((lx * CHUNK + lz) * SY, (lx * CHUNK + lz + 1) * SY);
       } else {
         col = columnBlocks(x, z).slice();
       }
@@ -179,54 +201,31 @@ function makeGetBlock(cx, cz, self, colCache) {
   };
 }
 
-function computeWaterMap(rec) {
-  const wmap = new Uint8Array(CHUNK * CHUNK);
-  for (let i = 0; i < wmap.length; i++) {
-    const base = i * SY;
-    if (rec.blocks[base] === 0 && rec.blocks[base + 1] === 0 && rec.blocks[base + 2] === 0) { /* empty col */ }
-    let h = SY - 1;
-    while (h > 0 && rec.blocks[base + h] === B.AIR) h--;
-    if (rec.blocks[base + h] === B.WATER) wmap[i] = h;
-  }
-  return wmap;
-}
-function groundMap(rec) {
-  const hmap = new Uint8Array(CHUNK * CHUNK);
-  for (let i = 0; i < hmap.length; i++) {
-    const base = i * SY;
-    let h = SY - 1;
-    while (h > 0) {
-      const b = rec.blocks[base + h];
-      if (b !== B.AIR && b !== B.WATER) break;
-      h--;
-    }
-    hmap[i] = h;
-  }
-  return hmap;
-}
-
 function meshAndPost(cx, cz, extra = {}) {
   const rec = chunks.get(ckey(cx, cz));
   if (!rec) return;
   rec.lastUse = frame;
   const t0 = performance.now();
   const x0 = cx * CHUNK, z0 = cz * CHUNK;
-  // 本区块最高非空方块 → 裁剪 meshChunk 的 y 扫描范围。
-  // 上方全为 AIR，跳过后网格结果与全量扫描完全一致（典型省去约一半 y 循环）。
+  // 一次向下扫描同时确定网格上界、水面和地面高度。
   const bl = rec.blocks;
+  const hmap = new Uint8Array(CHUNK * CHUNK);
+  const wmap = new Uint8Array(CHUNK * CHUNK);
   let topY = 0;
-  for (let col = 0; col < bl.length; col += SY) {
-    for (let y = SY - 1; y > topY; y--) {
-      if (bl[col + y] !== 0) { topY = y; break; }
-    }
+  for (let i = 0; i < hmap.length; i++) {
+    const base = i * SY;
+    let h = SY - 1;
+    while (h > 0 && bl[base + h] === B.AIR) h--;
+    if (h > topY) topY = h;
+    if (bl[base + h] === B.WATER) wmap[i] = h;
+    while (h > 0 && (bl[base + h] === B.WATER || bl[base + h] === B.AIR)) h--;
+    hmap[i] = h;
   }
   const getBlock = makeGetBlock(cx, cz, rec, new Map());
   const plants = rec.plantList.filter(Boolean);
   const m = meshChunk(getBlock, x0, z0, plants, terrain.seedHash, topY + 1);
   const solid = packMesh(m.solid);
   const water = packWater(m.water);
-  const hmap = groundMap(rec);
-  const wmap = computeWaterMap(rec);
   const ms = Math.round((performance.now() - t0) * 10) / 10;
   self.postMessage({ t: 'genMs', ms });
   const transfer = [solid.pos.buffer, solid.nor.buffer, solid.uv.buffer, solid.col.buffer, solid.mat.buffer, solid.sway.buffer, solid.idx.buffer,
@@ -270,7 +269,7 @@ function markDirty(cx, cz) {
 function handle(msg) {
   switch (msg.t) {
     case 'init': {
-      terrain = new TerrainGen(msg.seed);
+      terrain = new ChunkTerrain(msg.seed);
       if (msg.claims) restoreClaims(msg.claims);
       self.postMessage({ t: 'ready' });
       break;
@@ -278,6 +277,7 @@ function handle(msg) {
     case 'claims': {
       // 领地更新：重建登记并丢弃全部缓存（受影响区块按需重生成）
       restoreClaims(msg.list);
+      terrain.columns.fill(undefined);
       chunks.clear();
       break;
     }
@@ -294,8 +294,7 @@ function handle(msg) {
     case 'set': {
       // 就地区块编辑：合并到脏批次重网格（避免连续编辑重复建网格）
       const rec = chunks.get(ckey(msg.cx, msg.cz));
-      if (rec) {
-        applyEdits(msg.cx, msg.cz, rec, msg.blockEdits, msg.plantEdits);
+      if (rec && applyEdits(msg.cx, msg.cz, rec, msg.blockEdits, msg.plantEdits)) {
         markDirty(msg.cx, msg.cz);
       }
       self.postMessage({ t: 'set-done', rid: msg.rid });

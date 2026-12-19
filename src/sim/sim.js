@@ -206,7 +206,7 @@ export class Sim {
       while (this._lastDay < this.clock.day) {
         this._lastDay++;
         this.history.now(this._lastDay, this.clock.year);
-        for (const s of this.settlements) s.updateEffects(this.clock);
+        for (const s of this.settlements) s.updateEffects(this.clock, this.jumping ? null : this.cm);
         this.disasters.dailyRoll(env);
         this.nations.dailyTick(env);
         // 集市日：每季首日，有市场的聚落开集
@@ -249,13 +249,7 @@ export class Sim {
       }
       // 跳跃后重新校准近距聚落（作物视觉等）
       for (const s of this.settlements) {
-        if (s.nearCamera) {
-          const cx0 = Math.floor((s.x - 40) / 16), cx1 = Math.floor((s.x + 40) / 16);
-          const cz0 = Math.floor((s.z - 40) / 16), cz1 = Math.floor((s.z + 40) / 16);
-          for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) {
-            s.syncCropsForChunk(this.cm, cx, cz);
-          }
-        }
+        if (s.nearCamera) s.syncCrops(this.cm);
       }
     } finally {
       this.jumping = false;
@@ -276,11 +270,7 @@ export class Sim {
         s._matDay = this.clock.day;
         this.agents.materialize(s, this._ctx);
         // 同步作物视觉
-        const cx0 = Math.floor((s.x - 40) / 16), cx1 = Math.floor((s.x + 40) / 16);
-        const cz0 = Math.floor((s.z - 40) / 16), cz1 = Math.floor((s.z + 40) / 16);
-        for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) {
-          s.syncCropsForChunk(this.cm, cx, cz);
-        }
+        s.syncCrops(this.cm);
       } else if (s.nearCamera && distanceSquared > far * far) {
         s.nearCamera = false;
         this.agents.despawnSettlement(s.id);
@@ -307,7 +297,7 @@ export class Sim {
   onChunkReady(cx, cz) {
     for (const s of this.settlements) {
       if (!s.nearCamera) continue;
-      s.syncCropsForChunk(this.cm, cx, cz);
+      s.syncCrops(this.cm, { cx, cz });
     }
   }
 
@@ -396,7 +386,7 @@ export class Sim {
 
   godFertile() {
     for (const s of this.settlements) {
-      s.effects = s.effects.filter(e => e.kind !== 'drought' && e.kind !== 'blizzard');
+      s.removeEffects(e => e.kind === 'drought' || e.kind === 'blizzard', this.cm);
       for (const f of s.farms) f.growth = Math.min(38, f.growth + 12);
       s.morale += 8;
       s.food += s.pop * 2;
@@ -464,7 +454,7 @@ export class Sim {
     s.stone += 40;
     s.food += 120;
     s.morale = Math.min(100, s.morale + 25);
-    s.effects = s.effects.filter(e => e.kind !== 'drought' && e.kind !== 'blizzard' && e.kind !== 'plague');
+    s.removeEffects(e => e.kind === 'drought' || e.kind === 'blizzard' || e.kind === 'plague', this.cm);
     if (s.buildQueue && s.buildQueue[0]) {
       s.buildQueue[0].progress = Math.min(s.buildQueue[0].need, s.buildQueue[0].progress + s.buildQueue[0].need * 0.5);
     }

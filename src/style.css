@@ -182,12 +182,18 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
   width: 100%; color: var(--ink); font-family: inherit; text-align: left;
 }
 .srow:hover { background: var(--bg2); }
+.srow.current { border-color: var(--acc); }
+.srow.low-food .cnt { color: var(--bad); white-space: pre-line; text-align: right; }
 .srow .sname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srow .dot { width: 9px; height: 9px; flex: none; }
 .srow .cnt { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 
 /* ---------- 信息面板 ---------- */
-#infoPanel { top: 106px; right: 12px; width: 256px; max-height: calc(100vh - 270px); overflow-y: auto; }
+#infoPanel {
+  top: 106px; right: 12px; width: 256px; max-height: calc(100vh - 270px);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+#infoBody { overflow-y: auto; }
 .iclose {
   position: absolute; top: 6px; right: 8px; background: none; border: none;
   color: var(--dim); cursor: pointer; font-size: 12px; font-family: inherit;
@@ -201,6 +207,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--acc); out
 }
 #infoBody .row b { color: var(--acc); font-weight: 600; font-variant-numeric: tabular-nums; }
 #infoBody .civic-project { align-items: center; gap: 8px; }
+#foodRelief { width: 100%; margin: 4px 0 8px; color: var(--bad); }
+#settleStats progress { display: block; width: 100%; height: 6px; accent-color: var(--acc); }
 #infoBody .note { color: var(--dim); font-size: 11.5px; margin-top: 9px; line-height: 1.55; }
 #infoBody h4 { font-size: 12px; color: var(--dim); margin: 12px 0 4px; }
 
@@ -473,6 +481,9 @@ body.hud-hidden #castBanner {
 .nation-war { color: var(--bad); font-weight: 600; }
 .nation-peace { color: var(--good); }
 
+@media (min-width: 901px) and (max-width: 1279px) {
+  #mapWrap { bottom: 72px; width: 156px; }
+}
 @media (max-width: 900px) {
   #mapWrap { bottom: 120px; width: 142px; }
   #ticker { top: 130px; max-width: calc(100vw - 32px); }

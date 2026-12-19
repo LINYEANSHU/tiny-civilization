@@ -39,12 +39,9 @@ function skyLerp(hour, field, out) {
 }
 
 export class Scene3D {
-  constructor(canvas, atlasTex, waterTex) {
+  constructor(canvas, atlasTex, waterTex, lite = false) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
@@ -102,7 +99,7 @@ export class Scene3D {
     this.hemi = new THREE.HemisphereLight(0xcfe4ff, 0x9c8a6c, 1.0);
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1d8, 2.0);
-    this.sun.castShadow = true;
+    this.setLite(lite);
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.near = 20;
     this.sun.shadow.camera.far = 620;
@@ -215,8 +212,25 @@ export class Scene3D {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this._resizeBuffer();
     });
+  }
+
+  setLite(enabled) {
+    this.lite = enabled;
+    this.sun.castShadow = this.renderer.shadowMap.enabled = !enabled;
+    if (enabled && this.sun.shadow.map) {
+      this.sun.shadow.map.dispose();
+      this.sun.shadow.map = null;
+    }
+    this._resizeBuffer();
+  }
+
+  _resizeBuffer() {
+    const { innerWidth: width, innerHeight: height, devicePixelRatio } = window;
+    // 仅调整 3D 绘制分辨率。文字、面板、鼠标拾取仍使用原始 CSS 坐标。
+    const cap = this.lite ? Math.min(1, Math.sqrt(1280 * 720 / (width * height))) : 1.75;
+    this.renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio || 1, cap));
   }
 
   _buildClouds() {

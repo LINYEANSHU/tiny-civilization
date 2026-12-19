@@ -2,7 +2,7 @@
 // settlement.js — 聚落：选址 / 规划 / 经济 / 建造 / 兴衰
 // 聚落状态是唯一事实源；近处由村民 Agent 执行劳动，远处抽象推演。
 // ============================================================
-import { SEA } from '../core/config.js';
+import { CHUNK, SEA } from '../core/config.js';
 import { WSTATE } from './weather.js';
 import { BIOME } from '../world/terrain.js';
 import { addClaim } from '../world/claims.js';
@@ -74,6 +74,7 @@ export class Settlement {
   get culture() { return cultureForBiome(this.biome ?? 2); }
   get houseCap() { return this.houses.length * 5 + 2; }
   get isStarving() { return this.food <= 0.01; }
+  get lowFood() { return this.food < this.pop * 2.2; }
 
   // ============ 创建 ============
   static found(id, name, x, z, terrain, day) {
@@ -475,7 +476,10 @@ export class Settlement {
     for (const f of this.farms) {
       if (f.destroyed || f.ripe) continue;
       f.growth += growMult;
-      if (f.growth >= 40) { f.growth = 40; f.ripe = true; }
+      if (f.growth >= 40) {
+        f.growth = 40; f.ripe = true;
+        if (this.nearCamera && !env.jumping) this.syncCrops(env.cm, { farm: f });
+      }
     }
 
     // ---- 远距抽象生产（近处由 Agent 补充实际产出）----
@@ -556,7 +560,7 @@ export class Settlement {
     const { world, history, nations } = env;
     const atWar = nations && nations.isAtWar(this.nationId);
     // 食物安全 → 农田
-    if (this.food < this.pop * 2.2 && this.farms.length < 7) this.enqueue('farm', world);
+    if (this.lowFood && this.farms.length < 7) this.enqueue('farm', world);
     // 住房
     if (this.pop >= this.houseCap - 1 && this.houses.length < 15) this.enqueue('house', world);
     // 木材
@@ -588,6 +592,7 @@ export class Settlement {
     this.food += yieldFood;
     f.ripe = false;
     f.growth = 0;
+    if (this.nearCamera && !env.jumping) this.syncCrops(env.cm, { farm: f });
     return yieldFood;
   }
 
@@ -597,25 +602,43 @@ export class Settlement {
   addEffect(kind, untilDay, data) {
     this.effects.push({ kind, untilDay, data: data || {} });
   }
-  updateEffects(clock) {
-    this.effects = this.effects.filter(e => e.untilDay > clock.day);
+  updateEffects(clock, cm) {
+    this.removeEffects(e => e.untilDay <= clock.day, cm);
+  }
+  removeEffects(matches, cm) {
+    const drought = this.effects.find(e => e.kind === 'drought');
+    this.effects = this.effects.filter(e => !matches(e));
+    if (cm && drought?.data?.withered && !this.effects.includes(drought)) {
+      this.syncCrops(cm, { cells: drought.data.withered });
+    }
   }
 
-  // 作物视觉同步：chunk 就绪后把当前生长阶段写入（临时编辑，不入日志）
-  syncCropsForChunk(cm, cx, cz) {
+  // 临时视觉编辑。首次加载只恢复本块，生长或收割只更新发生变化的农田。
+  syncCrops(cm, { cx, cz, farm, cells } = {}) {
     const edits = [];
-    const x0c = cx * 16, z0c = cz * 16;
+    const withered = this.effects.find(e => e.kind === 'drought')?.data?.withered;
+    const x0 = cx === undefined ? -Infinity : cx * CHUNK;
+    const z0 = cz === undefined ? -Infinity : cz * CHUNK;
+    const x1 = cx === undefined ? Infinity : x0 + CHUNK - 1;
+    const z1 = cz === undefined ? Infinity : z0 + CHUNK - 1;
     for (const f of this.farms) {
-      if (f.destroyed) continue;
-      const fx0 = f.x0 + 1, fx1 = f.x0 + f.wd - 2;
-      const fz0 = f.z0 + 1, fz1 = f.z0 + f.dp - 2;
+      if ((farm && farm !== f) || (cells && f.destroyed)) continue;
+      const fx0 = Math.max(x0, f.x0 + 1), fx1 = Math.min(x1, f.x0 + f.wd - 2);
+      const fz0 = Math.max(z0, f.z0 + 1), fz1 = Math.min(z1, f.z0 + f.dp - 2);
+      if (fx0 > fx1 || fz0 > fz1) continue;
       const midZ = f.z0 + (f.dp >> 1);
-      if (fx1 < x0c || fx0 > x0c + 15 || fz1 < z0c || fz0 > z0c + 15) continue;
       const pid = f.ripe ? B.WHEAT : B.WHEAT_YOUNG;
       for (let x = fx0; x <= fx1; x++) {
         for (let z = fz0; z <= fz1; z++) {
           if (z === midZ) continue;
-          edits.push([x, f.g + 1, z, pid, 0]);
+          const key = cells || withered ? `${x},${z}` : null;
+          if (cells && !cells[key]) continue;
+          if (f.destroyed) {
+            edits.push([x, f.g + 1, z, B.WHEAT, 1], [x, f.g + 1, z, B.WHEAT_YOUNG, 1]);
+            if (withered?.[key]) edits.push([x, f.g + 1, z, B.DEADBUSH, 1]);
+          } else {
+            edits.push([x, f.g + 1, z, withered?.[key] ? B.DEADBUSH : pid, 0]);
+          }
         }
       }
     }
