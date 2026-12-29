@@ -1,50 +1,76 @@
-<h1 align="center"><img src="assets/readme/first-orbit.svg" width="100%" alt="Tiny Civilization · From a village to an ocean planet"></h1>
+<div align="center">
+
+# Tiny Civilization · Voxel Planet & Interstellar God-Game Sandbox
+
+**Guide Six Villagers From a Stone Well to 192 Star Systems — Procedural 3D Voxel Ground World, Orbital Ascension Campaign & Interstellar Sandbox**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Play_Tiny_Civilization-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://linyeanshu.github.io/tiny-civilization/)
+[![Windows v1.1.0](https://img.shields.io/badge/Windows_x64-v1.1.0_Portable-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.1.0)
+[![CI](https://img.shields.io/github/actions/workflow/status/LINYEANSHU/tiny-civilization/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
+
+**English** · [简体中文](README.zh-CN.md) · [Releases](https://github.com/LINYEANSHU/tiny-civilization/releases) · [Windows Desktop v1.1.0](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.1.0/tiny-civilization-windows-x64.zip)
+
+<br />
+
+<a href="https://linyeanshu.github.io/tiny-civilization/">
+  <img src="assets/readme/first-orbit.svg" alt="Tiny Civilization — From a voxel village to an ocean exoplanet" width="100%" />
+</a>
+
+<br />
+
+**[▶ Start in Karoven (`first-orbit`)](https://linyeanshu.github.io/tiny-civilization/?seed=first-orbit)** &nbsp;·&nbsp; **[▶ Rise to Orbit Campaign](https://linyeanshu.github.io/tiny-civilization/?mode=campaign)** &nbsp;·&nbsp; **[▶ Interstellar Sandbox (192 Stars)](https://linyeanshu.github.io/tiny-civilization/?mode=space&seed=first-orbit)**
+
+</div>
+
+---
+
+> [!TIP]
+> **What's New in `v1.1.0`:** Faster terrain generation & eliminated redundant crop remeshing, complete **Rise to Orbit** campaign & **Interstellar Sandbox** (192 star systems, 90 research projects, 6 planetary environments), click-to-cast god powers (weather, blessings, meteor & enlightenment), follow-cam & photo mode (`P`), Lite mode (`L`), multi-slot IndexedDB + JSON saves, and the first **Windows x64 `v1.1.0`** desktop release with full ground + interstellar play!
 
 <p align="center">
-  <strong><a href="https://linyeanshu.github.io/tiny-civilization/">Play in your browser</a></strong> ·
-  <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="https://github.com/LINYEANSHU/tiny-civilization/releases/tag/windows-v1.0.0">Windows v1.0.0</a>
+  <img src="assets/readme/karoven-year-1.webp" width="49%" alt="Karoven in year 1 with two homes and a storehouse around the village well" />
+  <img src="assets/readme/karoven-year-3.webp" width="49%" alt="Karoven in year 3 with expanded homes, granary beside the field, and stone walls" />
 </p>
 
-Six villagers share a well, two houses and a field. **Would you build a granary or a market first?** In this voxel sandbox, villagers grow food and build on their own. You can watch, intervene, or take their civilization into orbit.
+<p align="center"><em>Karoven in Year 1 vs. Year 3 — captured live in-game with <code>P</code> on seed <code>first-orbit</code>.</em></p>
 
-<p align="center">
-  <img src="assets/readme/karoven-year-1.webp" width="49%" alt="Karoven in year 1 with two homes and a storehouse around the village well">
-  <img src="assets/readme/karoven-year-3.webp" width="49%" alt="The same view in year 3 with more houses, a granary beside the field and a stone wall">
-</p>
+---
 
-*Karoven in years 1 and 3, photographed in-game with `P`. The seed sets the starting point. Your town may grow differently.*
+## ✨ Highlights
 
-## Two years in Karoven
-
-1. [Open the `first-orbit` seed](https://linyeanshu.github.io/tiny-civilization/?seed=first-orbit). Press `Space` to pause, then select **Karoven** under **Tools & settlements**. Save to a manual slot if you want to try both choices.
-2. Under **Civic projects**, spend 30 wood and 10 stone on a **granary** to cut food consumption by 12% once built. A **market** costs 35 wood and 10 stone and opens trade.
-3. Advance one year at a time with **+1y**. After two years, look for new buildings around the well and check the **World Chronicle** for trade, disasters and wars. Reload your slot to try the other choice.
-
-**Ready to launch?** Under **Game modes**, choose **Use this ground world for the campaign** to copy it into **Rise to orbit**. Open **Orbital program** after two full years. Once a settlement has reached 12 people and the world has a completed quarry, market or granary, choose **Launch into orbit**. The largest settlement lends its name to your homeworld. You can export the prelaunch snapshot from **Saves**.
-
-## A 23-year crossing
-
-[Start in the interstellar sandbox](https://linyeanshu.github.io/tiny-civilization/?mode=space&seed=first-orbit) to skip the ground years. Find **Lacuna** in the star atlas, select **Lacuna I** and open **Mission planning**. Leave **Hearth I** as the launch world and choose **Settle**.
-
-In a fresh game, the signal takes about 3.85 years and the ship spends another 19.24 years in flight. Advance **+5 yr**, then **+20 yr**. Check the **Chronicle** to see who settled the ocean world first. There are 192 star systems to explore and 90 research projects, including adaptations for six planetary environments.
-
-## Ground controls and saves
-
-| Action | Controls |
+| Capability | What You Get |
 | --- | --- |
-| Pan, orbit, zoom | Left-drag or `WASD`, middle-drag, scroll |
-| Pause, change speed, jump ahead | `Space`, `1`–`5` (1×–256×), +1 / +10 / +100 years |
-| Map, hide interface, save a PNG | `M`, `H`, `P` |
-| Change weather or grant food | **Tools & settlements** → **Weather** or **Blessings** |
+| **Autonomous Voxel Settlements** | Six villagers start around a well, two homes, and a field — they farm, trade, build walls, weather droughts, and write a live **World Chronicle** on their own. |
+| **Civic Choices & God Powers** | Prioritize a **granary** (`-12%` food consumption) or open a **market** for trade; intervene with weather, food blessings, enlightenment, or meteors — or step back and watch history unfold at up to `256×` speed. |
+| **Rise to Orbit Campaign** | Carry your live ground world into **Rise to Orbit**: once a settlement hits 12 citizens with a completed quarry, market, or granary, launch into space with your largest city naming the homeworld. |
+| **192-System Interstellar Sandbox** | Explore 192 star systems across 6 planetary environments, unlock 90 research projects, and plan multi-decade light-speed communications and colony crossings (e.g., 3.85 yr signal + 19.24 yr transit to **Lacuna I**). |
+| **Multi-Slot Saves & Portable Desktop** | Autosave + 3 manual slots per mode in IndexedDB, shareable seed URLs, portable JSON export, Lite mode (`L`) for smooth laptops, and the standalone **Windows x64 `v1.1.0`** desktop app. |
 
-In development builds with **Lite**, press `L` to cap 3D resolution and disable dynamic shadows while keeping simulation speed unchanged. `F3` shows frame rate. Select a settlement marked **Low food** to grant 200 food directly.
+---
 
-Each mode has an autosave and three manual slots in your browser's IndexedDB. The game autosaves every three minutes and when the tab is hidden. A seed link recreates the starting world or resumes a matching save. **Export JSON** to move your history to another browser or computer.
+## 🚀 Two Quick Adventures
 
-## Run locally
+### 1. Two Years in Karoven (Ground Sandbox)
+1. Open **[seed `first-orbit`](https://linyeanshu.github.io/tiny-civilization/?seed=first-orbit)**, press `Space` to pause, select **Karoven** under **Tools & settlements**, and save a manual slot.
+2. Under **Civic projects**, build a **granary** (`30` wood, `10` stone) or a **market** (`35` wood, `10` stone).
+3. Step forward with **+1y**, inspect the new skyline around the well and **World Chronicle**, then reload your slot to test the alternate timeline.
 
-Use Node.js 22+, npm and a desktop browser. Ground play needs WebGL 2. The interstellar sandbox uses Canvas 2D.
+### 2. A 23-Year Crossing (Interstellar Sandbox)
+1. Jump straight into **[Interstellar Sandbox](https://linyeanshu.github.io/tiny-civilization/?mode=space&seed=first-orbit)**.
+2. Locate **Lacuna** in the star atlas, select ocean planet **Lacuna I**, open **Mission planning**, and choose **Settle** from **Hearth I**.
+3. Advance **+5 yr** then **+20 yr** and read the **Chronicle** to see who claims the ocean world first.
+
+---
+
+## 📦 Quick Start
+
+### Option 1 — Portable Windows x64 Desktop (`v1.1.0`)
+
+1. Download **[tiny-civilization-windows-x64.zip (`windows-v1.1.0`)](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.1.0/tiny-civilization-windows-x64.zip)** (includes full ground + interstellar modes).
+2. Extract the entire archive and launch **`Tiny Civilization.exe`**. *(Saves live under `%APPDATA%\Entertainment Desktop\tiny-civilization`.)*
+
+### Option 2 — Run Locally From Source (Node.js 22+)
 
 ```bash
 git clone https://github.com/LINYEANSHU/tiny-civilization.git
@@ -53,25 +79,33 @@ npm ci
 npm run dev
 ```
 
-Open [Karoven](http://127.0.0.1:8138/?seed=first-orbit), [Rise to orbit](http://127.0.0.1:8138/?mode=campaign) or the [star atlas](http://127.0.0.1:8138/?mode=space&seed=first-orbit). If PowerShell blocks npm scripts, use `npm.cmd`.
+Open **http://127.0.0.1:8138/?seed=first-orbit**, **?mode=campaign**, or **?mode=space&seed=first-orbit**. *(Use `npm.cmd` if PowerShell restricts npm scripts.)*
 
-**[Download Windows x64 v1.0.0 (ZIP)](https://github.com/LINYEANSHU/tiny-civilization/releases/download/windows-v1.0.0/tiny-civilization-windows-x64.zip)** for the older ground-only edition. Extract the entire folder and run `Tiny Civilization.exe`. Keep the files together. Saves default to `%APPDATA%\Entertainment Desktop\tiny-civilization`. Use the current source for interstellar play.
+---
 
-<details>
-<summary>Tests, builds and source guide</summary>
+## ⌨️ Controls & Verification
+
+| Action | Controls |
+| --- | --- |
+| Pan / orbit / zoom | Left-drag or `WASD` · middle-drag · scroll |
+| Pause / speed / time jump | `Space` · `1`–`5` (`1×`–`256×`) · `+1` / `+10` / `+100` years |
+| Map / hide UI / PNG postcard | `M` · `H` · `P` |
+| Lite mode / FPS counter | `L` (caps resolution & disables dynamic shadows) · `F3` |
 
 ```bash
 node --test test/*.test.js
 npm run build
-npm run preview
+node desktop/build.cjs   # Windows x64 portable build (Node.js 24+)
 ```
 
-Vite writes to `dist/`. On Windows x64 with Node.js 24, `node desktop/build.cjs` builds the portable app in `desktop/dist/`.
+Source layout: [src/world/](src/world/) (terrain & chunk mesher) · [src/sim/](src/sim/) (ground simulation) · [src/space/](src/space/) (interstellar simulation) · [src/save.js](src/save.js) · [DESIGN.md](DESIGN.md)
 
-[Terrain](src/world/) · [Ground simulation](src/sim/) · [Interstellar simulation](src/space/) · [Saves](src/save.js) · [Design notes in Chinese](DESIGN.md) · [CI](https://github.com/LINYEANSHU/tiny-civilization/actions/workflows/ci.yml)
+---
 
-</details>
+## Contributors
 
-## License and credits
+- [LINYEANSHU](https://github.com/LINYEANSHU)
 
-[MIT](LICENSE) © 2026 [LINYEANSHU](https://github.com/LINYEANSHU). Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). The terrain, meshing and textures build on the author's WorldForge work. [Minecraft](https://www.minecraft.net/) inspired the chunk-based world management.
+## License & Credits
+
+[MIT](LICENSE) © 2026 [LINYEANSHU](https://github.com/LINYEANSHU). Built with [Three.js](https://threejs.org/) and [Vite](https://vite.dev/). Chunk-based voxel world management inspired by [Minecraft](https://www.minecraft.net/).
